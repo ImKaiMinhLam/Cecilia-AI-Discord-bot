@@ -331,6 +331,8 @@ async def _answer_voice_turn(key: tuple[int, int]):
                 speaker=state["name"],
                 image=latest_share_frames.get(guild.id),
             )
+        print(f"[chat][voice:{guild.id}][{state['name']}] {text}", flush=True)
+        print(f"[chat][Cecilia][voice:{guild.id}] {reply}", flush=True)
         await speak_reply(vc, reply, share_text_channels.get(guild.id), emotion)
     except Exception as exc:
         print(f"Cecilia chưa trả lời được trong voice: {type(exc).__name__}: {exc}")
@@ -413,7 +415,11 @@ async def listen_loop(vc: discord.VoiceClient, guild):
             print("Voice callback quá lâu; Cecilia sẽ tiếp tục lắng nghe.")
 
 
-@bot.slash_command(description="Cecilia vào voice call của bạn")
+@bot.slash_command(
+    description="Cecilia vào voice call của bạn",
+    contexts={discord.InteractionContextType.guild},
+    integration_types={discord.IntegrationType.guild_install},
+)
 async def join(ctx: discord.ApplicationContext):
     if not ctx.author.voice:
         return await ctx.respond("Bạn phải vào voice channel trước đã!")
@@ -439,6 +445,7 @@ async def join(ctx: discord.ApplicationContext):
     listening[ctx.guild.id] = True
     share_owner_ids[ctx.guild.id] = ctx.author.id
     share_text_channels[ctx.guild.id] = ctx.channel
+    print(f"[activity][{ctx.guild.id}] {ctx.author.display_name} joined voice {channel.name}", flush=True)
     await ctx.followup.send("Cecilia đến rồi nè!")
     task = listen_tasks.get(ctx.guild.id)
     try:
@@ -466,7 +473,12 @@ async def on_voice_state_update(member, before, after):
         end_share_watch(guild_id)
 
 
-config_group = bot.create_group("config", "Xem và chỉnh cách Cecilia hoạt động")
+config_group = bot.create_group(
+    "config",
+    "Xem và chỉnh cách Cecilia hoạt động",
+    contexts={discord.InteractionContextType.guild},
+    integration_types={discord.IntegrationType.guild_install},
+)
 
 
 async def require_bot_owner(ctx: discord.ApplicationContext) -> bool:
@@ -546,7 +558,11 @@ async def config_reset(ctx: discord.ApplicationContext):
     await ctx.respond("Đã đặt lại lời chào, xưng hô và phong cách mặc định.", ephemeral=True)
 
 
-@bot.slash_command(description="Cecilia rời voice call")
+@bot.slash_command(
+    description="Cecilia rời voice call",
+    contexts={discord.InteractionContextType.guild},
+    integration_types={discord.IntegrationType.guild_install},
+)
 async def leave(ctx: discord.ApplicationContext):
     guild_id = ctx.guild.id
     listening[ctx.guild.id] = False
@@ -566,6 +582,7 @@ async def leave(ctx: discord.ApplicationContext):
         if ctx.voice_client.is_playing() or ctx.voice_client.is_paused():
             ctx.voice_client.stop()
         await ctx.voice_client.disconnect()
+    print(f"[activity][{guild_id}] {ctx.author.display_name} left voice", flush=True)
     await ctx.respond("Bye bye!")
 
 
@@ -575,6 +592,7 @@ async def leave(ctx: discord.ApplicationContext):
     integration_types={discord.IntegrationType.guild_install},
 )
 async def chat(ctx: discord.ApplicationContext, message: str):
+    print(f"[chat][server:{ctx.guild.id}][{ctx.author.display_name}] {message}", flush=True)
     await ctx.defer(ephemeral=False)
     transcript = f"**{ctx.author.display_name}:** {message}"
     for start in range(0, len(transcript), 1900):
@@ -587,19 +605,20 @@ async def chat(ctx: discord.ApplicationContext, message: str):
         speaker=ctx.author.display_name,
         history_key=f"discord-server:{ctx.guild.id}:{ctx.author.id}",
     )
+    print(f"[chat][Cecilia][server:{ctx.guild.id}] {reply}", flush=True)
     await show_reply(ctx.channel, reply)
 
 
 @bot.event
 async def on_message(message: discord.Message):
-    """Allow natural, private text chats without requiring a slash command."""
+    """Reply to ordinary DM text; slash commands stay server-only."""
     if message.author.bot or message.guild is not None:
         return
-    transcript = (message.content or "").strip()
-    text = core.addressed_message(transcript)
+    text = (message.content or "").strip()
     if not text:
         return
     try:
+        print(f"[chat][DM:{message.author.id}][{message.author.display_name}] {text}", flush=True)
         async with message.channel.typing():
             _, reply = await core.think(
                 text,
@@ -607,6 +626,7 @@ async def on_message(message: discord.Message):
                 history_key=f"discord-dm:{message.author.id}",
                 private=True,
             )
+        print(f"[chat][Cecilia][DM:{message.author.id}] {reply}", flush=True)
         await show_reply(message.channel, reply)
     except Exception as exc:
         print(f"Lỗi trả lời DM: {type(exc).__name__}: {exc}")
@@ -639,7 +659,7 @@ async def help_command(ctx: discord.ApplicationContext):
 @bot.slash_command(
     name="invitebot",
     description="Lấy liên kết để thêm Cecilia vào server",
-    contexts={discord.InteractionContextType.guild, discord.InteractionContextType.bot_dm},
+    contexts={discord.InteractionContextType.guild},
     integration_types={discord.IntegrationType.guild_install},
 )
 async def invite_bot(ctx: discord.ApplicationContext):
@@ -707,25 +727,41 @@ async def connect_vts_command(ctx: discord.ApplicationContext):
         await ctx.followup.send(f"Kết nối VTube Studio lỗi: {type(exc).__name__}: {exc}", ephemeral=True)
 
 
-@bot.slash_command(description="Dạy Cecilia nhớ một điều (dùng chung với app VTuber)")
+@bot.slash_command(
+    description="Dạy Cecilia nhớ một điều (dùng chung với app VTuber)",
+    contexts={discord.InteractionContextType.guild},
+    integration_types={discord.IntegrationType.guild_install},
+)
 async def remember(ctx: discord.ApplicationContext, fact: str):
     core.remember(fact)
     await ctx.respond(f"Cecilia nhớ rồi: {fact}")
 
 
-@bot.slash_command(description="Xem những điều Cecilia đã nhớ")
+@bot.slash_command(
+    description="Xem những điều Cecilia đã nhớ",
+    contexts={discord.InteractionContextType.guild},
+    integration_types={discord.IntegrationType.guild_install},
+)
 async def memory(ctx: discord.ApplicationContext):
     items = core.facts()
     text = "\n".join(f"- {x}" for x in items[-25:]) or "Cecilia chưa nhớ gì cả."
     await ctx.respond(text[:1900], ephemeral=True)
 
 
-@bot.slash_command(description="Bảo Cecilia quên những điều có chứa từ khoá")
+@bot.slash_command(
+    description="Bảo Cecilia quên những điều có chứa từ khoá",
+    contexts={discord.InteractionContextType.guild},
+    integration_types={discord.IntegrationType.guild_install},
+)
 async def forget(ctx: discord.ApplicationContext, keyword: str):
     await ctx.respond(f"Cecilia đã quên {core.forget(keyword)} điều.", ephemeral=True)
 
 
-@bot.slash_command(description="Cecilia phát âm thanh soundboard (cần ID âm thanh)")
+@bot.slash_command(
+    description="Cecilia phát âm thanh soundboard (cần ID âm thanh)",
+    contexts={discord.InteractionContextType.guild},
+    integration_types={discord.IntegrationType.guild_install},
+)
 async def sound(ctx: discord.ApplicationContext, sound_id: str):
     if not ctx.voice_client:
         return await ctx.respond("Cecilia chưa ở trong voice!", ephemeral=True)
@@ -765,6 +801,7 @@ async def play(
     track = {"query": query.strip(), "title": title, "requested_by": ctx.author.display_name}
     queue = music_queues.setdefault(guild_id, deque())
     queue.append(track)
+    print(f"[music][{guild_id}] queued {title} by {ctx.author.display_name}", flush=True)
     music_channels[guild_id] = ctx.channel
     if guild_id in music_tokens:
         return await ctx.followup.send(
@@ -848,6 +885,7 @@ async def stopmusic(ctx: discord.ApplicationContext):
     if vc and vc.is_connected() and (vc.is_playing() or vc.is_paused()):
         vc.stop()
     await ctx.respond("Đã dừng nhạc. Cecilia nghe voice lại rồi nè!")
+    print(f"[music][{guild_id}] stopped by {ctx.author.display_name}", flush=True)
 
 
 @bot.event

@@ -35,11 +35,11 @@ persona.txt       tính cách | memory.json  trí nhớ | config.json  cài đ�
 - Cài đặt/trí nhớ: `/config`, `/remember`, `/memory`, `/forget`.
 - Khác: `/sound <id>`, `/connectvts`, `/invitebot`.
 
-`/chat` chỉ có trong server. Câu hỏi và câu trả lời sẽ hiện trong kênh đang dùng lệnh. Chat DM dùng tin nhắn thường, bắt đầu bằng tên Cecilia, ví dụ **“Cecilia xin chào”**; Cecilia không có lệnh `/chat` trong DM. Sau `/join`, Cecilia gom lời nói thành một lượt và thường trả lời sau khoảng 2 giây im lặng hoặc khi nghe đủ khoảng ba câu. Khi trả lời voice, từng câu hiện trong kênh chat rồi Cecilia phát giọng câu đó.
+`/chat` chỉ có trong server. Câu hỏi và câu trả lời sẽ hiện trong kênh đang dùng lệnh. Trong DM, cứ nhắn tin bình thường, không cần lệnh hay gọi tên bot. Sau `/join`, Cecilia gom lời nói thành một lượt và thường trả lời sau khoảng 2 giây im lặng hoặc khi nghe đủ khoảng ba câu. Khi trả lời voice, từng câu hiện trong kênh chat rồi Cecilia phát giọng câu đó.
 
 Nếu bot cần điều khiển avatar từ Discord, mở VTube Studio và bật Settings → Start API, sau đó chủ bot chạy `/connectvts` và bấm **Allow** trong VTube Studio. Lần đổi tên plugin từ Mimi sang Cecilia có thể cần cấp token lại.
 
-Muốn chat riêng, mở DM của bot rồi gửi tin nhắn thường bắt đầu bằng **“Cecilia”**, ví dụ `Cecilia hôm nay bạn thế nào?`. DM tách ngữ cảnh theo từng người dùng. Nếu Discord chặn DM, bật tin nhắn riêng cho thành viên server trong Privacy Settings.
+Muốn chat riêng, mở DM của bot rồi gửi tin nhắn bình thường; không cần `/chat` hoặc gọi tên bot. DM tách ngữ cảnh theo từng người dùng. Nếu Discord chặn DM, bật tin nhắn riêng cho thành viên server trong Privacy Settings.
 
 Để thêm bot vào server khác, dùng `/invitebot` để lấy liên kết cài đặt OAuth của bot. Chọn server và xác nhận bằng tài khoản có quyền Manage Server. Link mời thành viên kiểu `discord.gg/...` không thể tự thêm bot vào server; ứng dụng cũng phải được cho phép cài vào server trong Developer Portal.
 
@@ -114,6 +114,6 @@ Lưu ý: chỉ dùng model giọng có giấy phép cho phép, và không dùng 
 
 ## Chạy bot trên Mac
 
-Mở `Cecilia Bot.command` để chạy bot. Mặc định bot chạy 180 phút rồi tự dừng; sửa `ONLINE_MINUTES` ở đầu file để đổi thời gian. Đặt `ONLINE_MINUTES=0` để chạy liên tục đến khi đóng cửa sổ Terminal. Mỗi lần mở file, launcher ngăn chạy trùng bot.
+Mở `Cecilia Bot.command` để chạy bot liên tục; đóng cửa sổ Terminal để dừng. Mỗi lần mở file, launcher ngăn chạy trùng bot. Log hoạt động và hội thoại sẽ hiện trong cửa sổ Terminal, không ghi thành file log riêng.
 
 VTube Studio mở thủ công. Khi app đã mở và bật Settings → Start API, chạy `/connectvts` trong server và bấm **Allow** nếu VTube Studio hỏi quyền.
