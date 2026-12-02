@@ -167,6 +167,10 @@ async def play_next_music(guild_id: int, vc: discord.VoiceClient, *, announce: b
     while queue and vc and vc.is_connected():
         track = queue.popleft()
         try:
+            print(
+                f"[music][{guild_id}] resolving queued query={track['query'][:180]!r}",
+                flush=True,
+            )
             stream_url, title = await asyncio.to_thread(resolve_music_stream, track["query"])
             track["title"] = title
             source = discord.PCMVolumeTransformer(
@@ -179,6 +183,11 @@ async def play_next_music(guild_id: int, vc: discord.VoiceClient, *, announce: b
                 volume=0.35,
             )
         except Exception as exc:
+            print(
+                f"[music][{guild_id}] resolve/start-source failed "
+                f"query={track['query'][:180]!r}: {type(exc).__name__}: {str(exc)[:500]}",
+                flush=True,
+            )
             if channel:
                 try:
                     await channel.send(
@@ -199,8 +208,16 @@ async def play_next_music(guild_id: int, vc: discord.VoiceClient, *, announce: b
                     return
                 music_tokens.pop(guild_id, None)
                 music_current.pop(guild_id, None)
-                if error and channel:
-                    asyncio.create_task(channel.send("Cecilia gặp lỗi phát bài này; đang chuyển sang bài kế tiếp."))
+                if error:
+                    print(
+                        f"[music][{guild_id}] playback ended with error for "
+                        f"{track.get('title', track['query'])[:180]!r}: {error}",
+                        flush=True,
+                    )
+                    if channel:
+                        asyncio.create_task(channel.send("Cecilia gặp lỗi phát bài này; đang chuyển sang bài kế tiếp."))
+                else:
+                    print(f"[music][{guild_id}] finished {track.get('title', track['query'])[:180]!r}", flush=True)
                 asyncio.create_task(play_next_music(guild_id, vc, announce=True))
 
             loop.call_soon_threadsafe(finish)
@@ -208,6 +225,11 @@ async def play_next_music(guild_id: int, vc: discord.VoiceClient, *, announce: b
         try:
             vc.play(source, after=after, signal_type="music")
         except Exception as exc:
+            print(
+                f"[music][{guild_id}] voice_client.play failed for {title[:180]!r}: "
+                f"{type(exc).__name__}: {str(exc)[:500]}",
+                flush=True,
+            )
             music_tokens.pop(guild_id, None)
             music_current.pop(guild_id, None)
             if channel:
@@ -217,6 +239,7 @@ async def play_next_music(guild_id: int, vc: discord.VoiceClient, *, announce: b
                     pass
             continue
 
+        print(f"[music][{guild_id}] started {title[:180]!r}", flush=True)
         if announce and channel:
             try:
                 await channel.send(f"Đang phát **{title[:180]}**.")
@@ -784,19 +807,27 @@ async def play(
     ctx: discord.ApplicationContext,
     query: discord.Option(str, "Link hoặc tên bài hát", max_length=500),
 ):
+    guild_id = ctx.guild.id
     vc = ctx.voice_client
     if not vc or not vc.is_connected():
+        print(f"[music][{guild_id}] /play rejected: Cecilia is not connected to voice", flush=True)
         return await ctx.respond("Cecilia chưa ở trong voice. Dùng /join trước nhé!", ephemeral=True)
     await ctx.defer()
+    print(f"[music][{guild_id}] resolving /play query={query[:180]!r}", flush=True)
     try:
         _, title = await asyncio.to_thread(resolve_music_stream, query)
     except Exception as e:
+        print(
+            f"[music][{guild_id}] /play resolve failed query={query[:180]!r}: "
+            f"{type(e).__name__}: {str(e)[:700]}",
+            flush=True,
+        )
         return await ctx.followup.send(
             f"Cecilia không mở được bài này ({type(e).__name__}): {str(e)[:250]}"
         )
 
-    guild_id = ctx.guild.id
     if vc.is_playing() and guild_id not in music_tokens:
+        print(f"[music][{guild_id}] /play rejected: Cecilia is speaking", flush=True)
         return await ctx.followup.send("Cecilia đang nói; thử /play lại sau vài giây nhé.")
     track = {"query": query.strip(), "title": title, "requested_by": ctx.author.display_name}
     queue = music_queues.setdefault(guild_id, deque())
