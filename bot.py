@@ -1,6 +1,9 @@
 """Bot Discord Cecilia (voice, chat riêng và chat server), dùng chung lõi với app VTuber."""
 import asyncio
+import io
 import os
+import re
+import shlex
 import shutil
 import urllib.parse
 import tempfile
@@ -112,24 +115,72 @@ async def show_reply(channel, text: str):
             await channel.send(part, allowed_mentions=discord.AllowedMentions.none())
 
 
-def resolve_music_stream(query: str) -> tuple[str, str]:
-    """Resolve a video/search query to a single audio stream without downloading it."""
+def _safe_music_error(value: object) -> str:
+    """Keep temporary signed media URLs out of Terminal logs and Discord errors."""
+    return re.sub(r"https?://[^\s]+", "[URL ẩn]", str(value))
+
+
+def resolve_music_stream(query: str) -> tuple[str, str, dict[str, str], str]:
+    """Resolve a supported link or search to a playable stream, preferring SoundCloud."""
     from yt_dlp import YoutubeDL
 
     query = query.strip()
     if not query:
         raise ValueError("Nhập link hoặc tên bài hát.")
     parsed = urllib.parse.urlsplit(query)
-    if parsed.scheme:
+    search_query = query
+    targets: list[tuple[str, str]]
+    lower_query = query.lower()
+    if lower_query.startswith(("sc:", "soundcloud:")):
+        search_query = query.split(":", 1)[1].strip()
+        if not search_query:
+            raise ValueError("Sau `sc:` hãy nhập tên bài muốn tìm trên SoundCloud.")
+        targets = [("SoundCloud", f"scsearch1:{search_query}")]
+    elif lower_query.startswith(("yt:", "youtube:")):
+        search_query = query.split(":", 1)[1].strip()
+        if not search_query:
+            raise ValueError("Sau `yt:` hãy nhập tên bài muốn tìm trên YouTube.")
+        targets = [("YouTube", f"ytsearch1:{search_query}")]
+    elif parsed.scheme:
         if parsed.scheme.lower() not in {"http", "https"}:
             raise ValueError("Chỉ nhận link http/https hoặc tên bài hát.")
         host = (parsed.hostname or "").lower().rstrip(".")
-        allowed_hosts = ("youtube.com", "youtu.be", "soundcloud.com")
-        if not any(host == domain or host.endswith("." + domain) for domain in allowed_hosts):
-            raise ValueError("Link chỉ hỗ trợ YouTube, youtu.be hoặc SoundCloud.")
-        target = query
+        if host == "open.spotify.com" or host == "spotify.link":
+            spotify_url = query
+            if host == "spotify.link":
+                short_link = httpx.get(query, timeout=12, follow_redirects=True)
+                short_link.raise_for_status()
+                spotify_url = str(short_link.url)
+            spotify_parsed = urllib.parse.urlsplit(spotify_url)
+            spotify_parts = [part for part in spotify_parsed.path.split("/") if part]
+            spotify_parts = [part for part in spotify_parts if not part.startswith("intl-")]
+            if spotify_parsed.hostname != "open.spotify.com" or not spotify_parts or spotify_parts[0] != "track":
+                raise ValueError("Hiện Spotify hỗ trợ link từng bài hát; link album/playlist chưa hỗ trợ.")
+            response = httpx.get(
+                "https://open.spotify.com/oembed",
+                params={"url": spotify_url},
+                timeout=12,
+                follow_redirects=True,
+            )
+            response.raise_for_status()
+            search_query = (response.json().get("title") or "").strip()
+            if not search_query:
+                raise RuntimeError("Spotify không trả về tên bài hát để tìm nguồn phát.")
+            targets = [
+                ("SoundCloud", f"scsearch1:{search_query}"),
+                ("YouTube", f"ytsearch1:{search_query}"),
+            ]
+        elif host == "soundcloud.com" or host.endswith(".soundcloud.com"):
+            targets = [("SoundCloud", query)]
+        elif host == "youtube.com" or host.endswith(".youtube.com") or host == "youtu.be":
+            targets = [("YouTube", query)]
+        else:
+            raise ValueError("Link hỗ trợ YouTube, SoundCloud hoặc Spotify (một bài hát).")
     else:
-        target = f"ytsearch1:{query}"
+        targets = [
+            ("SoundCloud", f"scsearch1:{search_query}"),
+            ("YouTube", f"ytsearch1:{search_query}"),
+        ]
 
     options = {
         "format": "bestaudio/best",
@@ -141,18 +192,30 @@ def resolve_music_stream(query: str) -> tuple[str, str]:
         "socket_timeout": 15,
         "extractor_retries": 2,
     }
-    node = shutil.which("node")
-    if not node and os.path.isfile("/usr/local/bin/node"):
-        node = "/usr/local/bin/node"
-    if node:
-        options["js_runtimes"] = {"node": {"path": node}}
-    with YoutubeDL(options) as ydl:
-        info = ydl.extract_info(target, download=False)
-    if info and info.get("entries") is not None:
-        info = next((entry for entry in info["entries"] if entry), None)
-    if not info or not info.get("url"):
-        raise RuntimeError("Không tìm thấy luồng âm thanh cho bài này.")
-    return info["url"], info.get("title") or query
+    failures = []
+    for source_name, target in targets:
+        try:
+            with YoutubeDL(options) as ydl:
+                info = ydl.extract_info(target, download=False)
+            if info and info.get("entries") is not None:
+                info = next((entry for entry in info["entries"] if entry), None)
+            if not info or not info.get("url"):
+                raise RuntimeError("không tìm thấy luồng âm thanh")
+            allowed_headers = {"user-agent", "accept", "accept-language", "referer", "origin"}
+            headers = {
+                str(name): str(value).replace("\r", " ").replace("\n", " ")
+                for name, value in (info.get("http_headers") or {}).items()
+                if str(name).lower() in allowed_headers
+            }
+            if not any(name.lower() == "referer" for name in headers):
+                fallback_referer = (
+                    "https://soundcloud.com/" if source_name == "SoundCloud" else "https://www.youtube.com/"
+                )
+                headers["Referer"] = info.get("webpage_url") or fallback_referer
+            return info["url"], info.get("title") or search_query, headers, source_name
+        except Exception as exc:
+            failures.append(f"{source_name}: {_safe_music_error(exc)[:180]}")
+    raise RuntimeError("Không tìm được nguồn phát. " + " | ".join(failures))
 
 
 async def play_next_music(guild_id: int, vc: discord.VoiceClient, *, announce: bool = True):
@@ -171,21 +234,32 @@ async def play_next_music(guild_id: int, vc: discord.VoiceClient, *, announce: b
                 f"[music][{guild_id}] resolving queued query={track['query'][:180]!r}",
                 flush=True,
             )
-            stream_url, title = await asyncio.to_thread(resolve_music_stream, track["query"])
+            stream_url, title, headers, source_name = await asyncio.to_thread(
+                resolve_music_stream, track["query"]
+            )
             track["title"] = title
-            source = discord.PCMVolumeTransformer(
-                discord.FFmpegPCMAudio(
-                    stream_url,
-                    executable=executable,
-                    before_options="-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5",
-                    options="-vn",
+            track["source"] = source_name
+            header_block = "".join(f"{name}: {value}\r\n" for name, value in headers.items())
+            ffmpeg_stderr = io.BytesIO()
+            ffmpeg_audio = discord.FFmpegPCMAudio(
+                stream_url,
+                executable=executable,
+                stderr=ffmpeg_stderr,
+                before_options=(
+                    "-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 "
+                    f"-headers {shlex.quote(header_block)}"
                 ),
+                options="-vn",
+            )
+            source = discord.PCMVolumeTransformer(
+                ffmpeg_audio,
                 volume=0.35,
             )
         except Exception as exc:
             print(
                 f"[music][{guild_id}] resolve/start-source failed "
-                f"query={track['query'][:180]!r}: {type(exc).__name__}: {str(exc)[:500]}",
+                f"query={track['query'][:180]!r}: {type(exc).__name__}: "
+                f"{_safe_music_error(exc)[:500]}",
                 flush=True,
             )
             if channel:
@@ -208,16 +282,28 @@ async def play_next_music(guild_id: int, vc: discord.VoiceClient, *, announce: b
                     return
                 music_tokens.pop(guild_id, None)
                 music_current.pop(guild_id, None)
-                if error:
+                process = getattr(ffmpeg_audio, "_process", None)
+                return_code = process.poll() if process else None
+                ffmpeg_error = ffmpeg_stderr.getvalue().decode("utf-8", "replace").strip()
+                failed = error is not None or return_code not in (None, 0)
+                if failed:
+                    diagnostic = _safe_music_error(ffmpeg_error or error or "unknown FFmpeg error")
                     print(
-                        f"[music][{guild_id}] playback ended with error for "
-                        f"{track.get('title', track['query'])[:180]!r}: {error}",
+                        f"[music][{guild_id}] playback failed source={source_name} "
+                        f"exit={return_code} title={track.get('title', track['query'])[:180]!r}: "
+                        f"{diagnostic[-500:]}",
                         flush=True,
                     )
                     if channel:
-                        asyncio.create_task(channel.send("Cecilia gặp lỗi phát bài này; đang chuyển sang bài kế tiếp."))
+                        asyncio.create_task(channel.send(
+                            f"Cecilia không phát được bài từ {source_name}; đang chuyển sang bài kế tiếp."
+                        ))
                 else:
-                    print(f"[music][{guild_id}] finished {track.get('title', track['query'])[:180]!r}", flush=True)
+                    print(
+                        f"[music][{guild_id}] finished source={source_name} "
+                        f"{track.get('title', track['query'])[:180]!r}",
+                        flush=True,
+                    )
                 asyncio.create_task(play_next_music(guild_id, vc, announce=True))
 
             loop.call_soon_threadsafe(finish)
@@ -239,10 +325,10 @@ async def play_next_music(guild_id: int, vc: discord.VoiceClient, *, announce: b
                     pass
             continue
 
-        print(f"[music][{guild_id}] started {title[:180]!r}", flush=True)
+        print(f"[music][{guild_id}] started source={source_name} {title[:180]!r}", flush=True)
         if announce and channel:
             try:
-                await channel.send(f"Đang phát **{title[:180]}**.")
+                await channel.send(f"Đang phát **{title[:180]}** từ {source_name}.")
             except discord.HTTPException:
                 pass
         return track
@@ -671,6 +757,7 @@ async def help_command(ctx: discord.ApplicationContext):
         "`/join` vào voice và bắt đầu nghe · `/leave` rời voice · `/chat` chat chữ công khai trong server\n\n"
         "**Nhạc**\n"
         "`/play <tên hoặc link>` thêm bài vào queue · `/queue` xem bài đang phát và danh sách chờ\n"
+        "Tìm mặc định ưu tiên SoundCloud; thêm `sc:` hoặc `yt:` để chọn nguồn. Link Spotify từng bài sẽ được tìm bản phát tương ứng.\n"
         "`/skip` chuyển bài · `/clearqueue` xoá các bài đang chờ · `/stopmusic` dừng nhạc\n\n"
         "**Cecilia**\n"
         "`/config xem|chao|xungho|phongcach|macdinh` chỉnh cách nói (chủ bot)\n"
@@ -815,24 +902,32 @@ async def play(
     await ctx.defer()
     print(f"[music][{guild_id}] resolving /play query={query[:180]!r}", flush=True)
     try:
-        _, title = await asyncio.to_thread(resolve_music_stream, query)
+        _, title, _, source_name = await asyncio.to_thread(resolve_music_stream, query)
     except Exception as e:
         print(
             f"[music][{guild_id}] /play resolve failed query={query[:180]!r}: "
-            f"{type(e).__name__}: {str(e)[:700]}",
+            f"{type(e).__name__}: {_safe_music_error(e)[:700]}",
             flush=True,
         )
         return await ctx.followup.send(
-            f"Cecilia không mở được bài này ({type(e).__name__}): {str(e)[:250]}"
+            f"Cecilia không mở được bài này ({type(e).__name__}): {_safe_music_error(e)[:250]}"
         )
 
     if vc.is_playing() and guild_id not in music_tokens:
         print(f"[music][{guild_id}] /play rejected: Cecilia is speaking", flush=True)
         return await ctx.followup.send("Cecilia đang nói; thử /play lại sau vài giây nhé.")
-    track = {"query": query.strip(), "title": title, "requested_by": ctx.author.display_name}
+    track = {
+        "query": query.strip(),
+        "title": title,
+        "source": source_name,
+        "requested_by": ctx.author.display_name,
+    }
     queue = music_queues.setdefault(guild_id, deque())
     queue.append(track)
-    print(f"[music][{guild_id}] queued {title} by {ctx.author.display_name}", flush=True)
+    print(
+        f"[music][{guild_id}] queued source={source_name} {title} by {ctx.author.display_name}",
+        flush=True,
+    )
     music_channels[guild_id] = ctx.channel
     if guild_id in music_tokens:
         return await ctx.followup.send(
@@ -842,7 +937,8 @@ async def play(
     if not started:
         return await ctx.followup.send("Không phát được bài nào trong queue. Dùng `/play` để thử bài khác.")
     await ctx.followup.send(
-        f"Đang phát **{started['title'][:180]}**. Cecilia tạm ngừng nghe voice khi phát nhạc; dùng `/stopmusic` để dừng."
+        f"Đang phát **{started['title'][:180]}** từ {started.get('source', source_name)}. "
+        "Cecilia tạm ngừng nghe voice khi phát nhạc; dùng `/stopmusic` để dừng."
     )
 
 
@@ -859,10 +955,13 @@ async def queue(ctx: discord.ApplicationContext):
         return await ctx.respond("Queue đang trống.", ephemeral=True)
     lines = []
     if current:
-        lines.append(f"**Đang phát:** {current['title']}")
+        lines.append(f"**Đang phát:** {current['title']} · {current.get('source', 'không rõ nguồn')}")
     if waiting:
         lines.append("**Đang chờ:**")
-        lines.extend(f"{i}. {track['title']} · thêm bởi {track['requested_by']}" for i, track in enumerate(waiting, 1))
+        lines.extend(
+            f"{i}. {track['title']} · {track.get('source', 'không rõ nguồn')} · thêm bởi {track['requested_by']}"
+            for i, track in enumerate(waiting, 1)
+        )
     await ctx.respond("\n".join(lines)[:1900], ephemeral=True)
 
 
@@ -882,7 +981,9 @@ async def skip(ctx: discord.ApplicationContext):
         vc.stop()
     next_track = await play_next_music(guild_id, vc, announce=False)
     if next_track:
-        await ctx.respond(f"Đã bỏ qua. Đang phát **{next_track['title'][:180]}**.")
+        await ctx.respond(
+            f"Đã bỏ qua. Đang phát **{next_track['title'][:180]}** từ {next_track.get('source', 'nguồn nhạc')}."
+        )
     else:
         await ctx.respond("Đã bỏ qua bài hiện tại; queue đã hết.")
 

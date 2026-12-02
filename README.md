@@ -43,7 +43,7 @@ Muốn chat riêng, mở DM của bot rồi gửi tin nhắn bình thường; kh
 
 Để thêm bot vào server khác, dùng `/invitebot` để lấy liên kết cài đặt OAuth của bot. Chọn server và xác nhận bằng tài khoản có quyền Manage Server. Link mời thành viên kiểu `discord.gg/...` không thể tự thêm bot vào server; ứng dụng cũng phải được cho phép cài vào server trong Developer Portal.
 
-`/play` thêm bài vào queue từ tìm kiếm YouTube hoặc link YouTube/SoundCloud. Dùng `/queue` để xem, `/skip` để chuyển bài, `/clearqueue` để xoá bài đang chờ, `/stopmusic` để dừng nhạc và xoá queue. YouTube cần Node.js 22 trở lên để yt-dlp xử lý thử thách JavaScript.
+`/play` thêm bài vào queue từ tìm kiếm SoundCloud (ưu tiên) hoặc YouTube, hay link SoundCloud/YouTube. Có thể dùng `/play sc: tên bài` hoặc `/play yt: tên bài` để chọn nguồn. Link Spotify từng bài sẽ lấy tên qua Spotify oEmbed rồi tìm bản phát trên SoundCloud, sau đó thử YouTube; Cecilia không phát trực tiếp từ Spotify. Album và playlist Spotify chưa hỗ trợ. Dùng `/queue` để xem, `/skip` để chuyển bài, `/clearqueue` để xoá bài đang chờ, `/stopmusic` để dừng nhạc và xoá queue. yt-dlp tự chọn JavaScript runtime khả dụng để xử lý YouTube.
 
 Trên Mac, mở **Cài đặt hệ thống > Quyền riêng tư & Bảo mật > Bản ghi âm thanh hệ thống & màn hình**. Bật `Python.app` tại `/Library/Frameworks/Python.framework/Versions/3.14/Resources/Python.app` khi chạy bot bằng Python; bật `Terminal` nếu mở bot từ Terminal. Sau khi đổi quyền, thoát hẳn rồi chạy lại bot. Khi tài khoản đã dùng `/join` bắt đầu share, bot chụp màn hình chính của máy đang chạy bot; ảnh được gửi đến Ollama cục bộ để phân tích và không lưu thành file. Bot chưa nhận trực tiếp khung hình video Discord.
 
