@@ -1,0 +1,18 @@
+{
+  "provider": "ollama",
+  "model": "qwen3.5:9b",
+  "memory_model": "qwen3.5:9b",
+  "stt_language": "auto",
+  "auto_memory": true,
+  "join_greeting": "Chào mọi người, Cecilia đến rồi nè!",
+  "address_style": "Cecilia xưng là Cecilia, gọi người đang nói là bạn.",
+  "response_style": "",
+  "tts_provider": "edge",
+  "tts_voice_vi": "vi-VN-HoaiMyNeural",
+  "tts_voice_en": "en-US-AnaNeural",
+  "tts_rate": "+0%",
+  "tts_pitch": "+0Hz",
+  "vtuber_model": "",
+  "audio_in": "",
+  "audio_out": ""
+}

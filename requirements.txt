@@ -1,0 +1,16 @@
+py-cord[voice] @ git+https://github.com/Pycord-Development/pycord@673a315f97f4d0351e680ec988c4e16c09077038
+# DAVE voice receive currently requires davey 0.1.x.
+davey<0.2.0
+anthropic
+httpx
+edge-tts
+faster-whisper
+# faster-whisper 1.2.1 still passes metadata_errors, removed in PyAV 19.
+av<19
+sounddevice
+numpy
+scipy
+pyvts
+python-dotenv
+certifi
+yt-dlp[default]
