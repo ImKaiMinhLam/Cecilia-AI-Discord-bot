@@ -255,6 +255,7 @@ async def think(
     image: bytes | None = None,
     history_key: str | None = None,
     private: bool = False,
+    extra: str = "",
 ) -> tuple[str, str]:
     """Return an emotion and reply; private sessions keep their own history and memory."""
     cfg = load_config()
@@ -265,6 +266,8 @@ async def think(
     del session[:-40]
     mem = [] if private else facts()
     system = persona() + ("\n\nNhững điều bạn nhớ:\n" + "\n".join(f"- {x}" for x in mem) if mem else "")
+    if extra:
+        system += "\n\n" + extra
     messages = session[-10:].copy()
     if image and messages:
         messages[-1] = {

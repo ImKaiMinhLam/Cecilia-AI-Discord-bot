@@ -5,6 +5,11 @@ PYTHON="$PROJECT_DIR/.venv/bin/python"
 LOCK_DIR="$PROJECT_DIR/.cecilia-bot.lock"
 
 cd "$PROJECT_DIR" || exit 1
+if /bin/launchctl print "gui/$(/usr/bin/id -u)/com.cecilia.discordbot" >/dev/null 2>&1; then
+  echo "Cecilia đang được dịch vụ chạy nền 24/7 quản lý. Dùng Stop Cecilia 24-7.command để dừng."
+  read -k 1 "?Nhấn phím bất kỳ để đóng..."
+  exit 0
+fi
 if [[ ! -x "$PYTHON" ]]; then
   echo "Không tìm thấy Python của môi trường bot: $PYTHON"
   read -k 1 "?Nhấn phím bất kỳ để đóng..."
