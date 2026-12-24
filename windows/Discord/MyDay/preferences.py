@@ -10,7 +10,7 @@ def pair(channel):
     return prefs().get('pairs',{}).get(channel,DEFAULT[channel])
 def instruction(channel):
     me,you=pair(channel)
-    return f' Khi nói tiếng Việt, luôn tự xưng “{me}”, gọi người đối thoại là “{you}”. Giữ nguyên tên riêng và nội dung trích dẫn. Không tự thêm lời chào. Nếu được hỏi về xưng hô, hãy nói “{me.capitalize()} xưng {me} và gọi {you} là {you}.”'
+    return f' Người đang nói chuyện với bạn chính là Kai. Kai và “{you}” là cùng một người. Trong tiếng Việt bạn là Cecilia, luôn xưng “{me}” và gọi Kai là “{you}”, kể cả khi Kai dùng tên riêng. Nếu được hỏi cách xưng hô, trả lời “{me.capitalize()} xưng {me} và gọi Kai là {you} ạ.” Không đổi nội dung trích dẫn.'
 def save(pairs,voice,speed):
     for values in pairs.values():
         for v in values:

@@ -11,15 +11,7 @@ def speak(text):
     cfg=prefs()
     tone=cfg.get('voice','bright')
     speed=min(1.25,max(.8,float(cfg.get('speed',1))))
-    if tone=='fish':
-        try:
-            import fish_voice
-            result=decode(fish_voice.request(text,speed),'mp3')
-            if not result:raise ValueError()
-            return result
-        except Exception:
-            if cfg.get('preview'):raise
-            tone='sweet'
+    if tone=='fish':tone='sweet'
     use_vivos=tone in ('sweet','soft') and Path(__file__).with_name('vi_VN-vivos-x_low.onnx').exists()
     model=voice('vi_VN-vivos-x_low' if use_vivos else 'vi_VN-vais1000-medium')
     pitch={'sweet':1.075,'soft':1,'bright':1.105}.get(tone,1)

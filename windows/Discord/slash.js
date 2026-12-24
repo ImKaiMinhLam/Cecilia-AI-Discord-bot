@@ -22,10 +22,10 @@ const defs=[
  cmd('pause','Tạm dừng nhạc'),cmd('resume','Phát tiếp'),cmd('stop','Dừng nhạc'),
  cmd('invite','Mời Cecilia hoặc bạn bè').addSubcommand(b=>b.setName('bot').setDescription('Lấy link mời Cecilia vào server')).addSubcommand(b=>b.setName('friend').setDescription('Mời một người trong server vào kênh thoại').addUserOption(o=>o.setName('ban').setDescription('Người nhận DM mời').setRequired(true)))
 ].map(d=>d.toJSON())
-async function ask(question,channel="dm"){
+async function ask(question,channel="dm",userId){
  const r=await fetch('http://127.0.0.1:11434/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(180000),body:JSON.stringify({
  model:'qwen3.5:4b',think:false,stream:false,options:{num_ctx:8192,num_predict:1400,temperature:0.25},
- messages:[{role:'system',content:'Bạn là Cecilia. Trả lời đúng câu hỏi ngay từ câu đầu bằng ngôn ngữ của người hỏi. Ưu tiên chính xác, trực tiếp, ngắn gọn, đủ ý. Không chào hỏi, tự giới thiệu, đùa, thêm emoji hoặc hỏi lan man. Nếu cần, giải thích từng bước. Không bịa dữ kiện. Bạn không có truy cập web trực tiếp, lịch cá nhân hoặc khả năng thực hiện thao tác trong chế độ hỏi đáp. Không tuyên bố đã thao tác.'+require('./address')(channel)},{role:'user',content:question}]
+ messages:[{role:'system',content:'Bạn là Cecilia. Trả lời đúng câu hỏi ngay từ câu đầu bằng ngôn ngữ của người hỏi. Ưu tiên chính xác, trực tiếp, ngắn gọn, đủ ý. Không chào hỏi, tự giới thiệu, đùa, thêm emoji hoặc hỏi lan man. Nếu cần, giải thích từng bước. Không bịa dữ kiện. Bạn không có truy cập web trực tiếp, lịch cá nhân hoặc khả năng thực hiện thao tác trong chế độ hỏi đáp. Không tuyên bố đã thao tác.'+require('./address')(channel,userId)},{role:'user',content:question}]
  })})
  if(!r.ok)throw Error('Ollama')
  return (await r.json()).message.content.trim()||'Mình chưa có đủ thông tin để trả lời.'
@@ -58,7 +58,7 @@ async function handle(i,client,get,join,stop){
    if(text)await reply(text)
  }
  try{
-   if(name==='ask'){const answer=await ask(opts.getString('cau_hoi',true),i.inGuild()?'guild':'dm');require('./vtube').signal(answer);await send(answer);if(i.inGuild()&&!priv)require('./vtube').publicSpeech(answer);return}
+   if(name==='ask'){const answer=await ask(opts.getString('cau_hoi',true),i.inGuild()?'guild':'dm',i.user.id);require('./vtube').signal(answer);await send(answer);if(i.inGuild()&&!priv)require('./vtube').publicSpeech(answer);return}
    if(['calendar','edit','remind','done','add'].includes(name)){
      const args=Object.fromEntries((name==='add'?opts.data[0].options:opts.data).map(o=>[o.name,o.value]))
      const result=await myday.command(i.user.id,name,args)
