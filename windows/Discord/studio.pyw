@@ -8,7 +8,7 @@ sys.path.insert(0,str(HERE.parent/'MyDay'))
 from app import App,frame,btn,label,BG,P,A,M,FG,BOX,GREEN
 import preferences as pref
 from media import prepare
-import vision
+import vision,fish_voice
 root=tk.Tk();root.title('Cecilia Studio');root.geometry('1220x835');root.minsize(1000,660);root.configure(bg=BG)
 root.option_add('*Font','{Segoe UI} 10')
 tabs=frame(root,BG);tabs.pack(fill='x',padx=20,pady=(12,8))
@@ -139,11 +139,11 @@ for i,(key,title) in enumerate(zip(pref.DEFAULT,['Trò chuyện','Discord riêng
 def uniform():
     for a,b in rows.values():a.set(rows['chat'][0].get());b.set(rows['chat'][1].get())
 btn(left,'Dùng dòng đầu cho tất cả',uniform).pack(anchor='w',padx=24)
-label(right,'Giọng tiếng Việt',18,FG,True).pack(anchor='w',padx=22,pady=(20,5))
-label(right,'Piper • Tổng hợp ngay trên máy',10,M).pack(anchor='w',padx=22,pady=(0,12))
+label(right,'Giọng Cecilia',18,FG,True).pack(anchor='w',padx=22,pady=(20,5))
+label(right,'Fish Audio gửi lời đọc lên mạng, có thể tính phí.',10,M).pack(anchor='w',padx=22,pady=(0,12))
 cfg=pref.prefs();tone=tk.StringVar(value=cfg.get('voice','bright'));rate=tk.DoubleVar(value=cfg.get('speed',1))
-for key,title in [('bright','Trong trẻo  •  Giọng sáng, cao nhẹ'),('sweet','Dễ thương  •  VIVOS nữ, cao hơn'),('soft','Dịu dàng  •  VIVOS nữ tự nhiên'),('classic','Nguyên bản  •  VAIS')]:
-    tk.Radiobutton(right,text=title,variable=tone,value=key,bg=P,fg=FG,selectcolor=BOX,activeforeground=A,activebackground=P).pack(anchor='w',padx=20,pady=6)
+for key,title in [('fish','Cute anime girl  •  Fish Audio'),('bright','Trong trẻo  •  Giọng sáng, cao nhẹ'),('sweet','Dễ thương  •  VIVOS nữ, cao hơn'),('soft','Dịu dàng  •  VIVOS nữ tự nhiên'),('classic','Nguyên bản  •  VAIS')]:
+    tk.Radiobutton(right,text=title,variable=tone,value=key,bg=P,fg=FG,selectcolor=BOX,activeforeground=A,activebackground=P).pack(anchor='w',padx=20,pady=3)
 label(right,'Tốc độ đọc',10,M).pack(anchor='w',padx=22,pady=(12,0))
 tk.Scale(right,from_=.8,to=1.25,resolution=.05,orient='horizontal',length=290,variable=rate,fg=FG,bg=P,troughcolor=BOX,highlightthickness=0).pack(anchor='w',padx=22)
 def speak(text,sample=False):
@@ -151,17 +151,47 @@ def speak(text,sample=False):
     if preview and preview.poll() is None:preview.terminate()
     preview=subprocess.Popen([sys.executable,'-X','utf8','speaker.py'],stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
     job=dict(mode='read',volume=55,text=text[:650])
-    if sample:job.update(voice=tone.get(),speed=rate.get())
+    if sample:job.update(voice=tone.get(),speed=rate.get(),preview=True)
     preview.stdin.write(json.dumps(job).encode());preview.stdin.close()
+def fish_setup():
+    from tkinter import simpledialog
+    value=simpledialog.askstring('Cute anime girl','Nhập khóa API Fish Audio. Windows sẽ lưu khóa trên máy.\nKhi chọn giọng này, lời đọc kể cả từ Discord và màn hình sẽ gửi tới Fish Audio.',show='*',parent=root)
+    if not value or not value.strip():return False
+    try:fish_voice.store(value)
+    except Exception:
+        messagebox.showerror('Fish Audio','Không lưu được khóa trong Windows.')
+        return False
+    tone.set('fish')
+    notice.config(text='Đã lưu khóa. Hãy nghe thử rồi lưu giọng.')
+    return True
+
+def ready():
+    if tone.get()!='fish':return True
+    try:
+        if fish_voice.key():return True
+    except Exception:pass
+    return fish_setup()
+
+def preview_status(proc):
+    if proc is not preview:return
+    if proc.poll() is None:root.after(400,preview_status,proc)
+    elif proc.returncode:notice.config(text='Không đọc được. Kiểm tra khóa, số dư và mạng.')
+    else:notice.config(text='Đã nghe thử. Nhấn Lưu thay đổi để áp dụng.')
+
 def sample():
+    if not ready():return
+    notice.config(text='Đang chuẩn bị giọng…')
     me,you=[x.get() for x in rows['voice']]
     speak(f'Chào {you}, {me} là Cecilia. Hôm nay {you} có vui không?',True)
+    preview_status(preview)
 notice=label(right,'',10,GREEN,wraplength=345)
 def save():
+    if not ready():return
     try:pref.save({k:[c.get().strip() for c in v] for k,v in rows.items()},tone.get(),rate.get())
     except ValueError as e:return messagebox.showerror('Xưng hô',str(e))
     notice.config(text='Đã lưu. Áp dụng từ câu trả lời tiếp theo.')
 actions=frame(right);actions.pack(anchor='w',padx=22,pady=18)
+btn(actions,'Khóa Fish',fish_setup).pack(side='left',padx=(0,6))
 btn(actions,'Nghe thử',sample).pack(side='left')
 btn(actions,'Lưu thay đổi',save,True).pack(side='left',padx=12)
 notice.pack(anchor='w',padx=22)
@@ -177,4 +207,3 @@ if __name__=='__main__':
     if '--mic' in sys.argv:show('Rảnh tay')
     if '--settings' in sys.argv:show('Xưng hô')
     root.mainloop()
-

@@ -11,6 +11,15 @@ def speak(text):
     cfg=prefs()
     tone=cfg.get('voice','bright')
     speed=min(1.25,max(.8,float(cfg.get('speed',1))))
+    if tone=='fish':
+        try:
+            import fish_voice
+            result=decode(fish_voice.request(text,speed),'mp3')
+            if not result:raise ValueError()
+            return result
+        except Exception:
+            if cfg.get('preview'):raise
+            tone='sweet'
     use_vivos=tone in ('sweet','soft') and Path(__file__).with_name('vi_VN-vivos-x_low.onnx').exists()
     model=voice('vi_VN-vivos-x_low' if use_vivos else 'vi_VN-vais1000-medium')
     pitch={'sweet':1.075,'soft':1,'bright':1.105}.get(tone,1)
@@ -21,8 +30,11 @@ def speak(text):
         wav.setparams((1,2,round(model.config.sample_rate*pitch),0,'NONE','NONE'))
         wav.writeframes(pcm)
     data.seek(0)
+    return decode(data)
+
+def decode(data,fmt='wav'):
     res=av.AudioResampler(format='s16',layout='stereo',rate=48000)
-    with av.open(data) as src:
+    with av.open(data,format=fmt) as src:
         return b''.join(f.to_ndarray().tobytes() for frame in [*src.decode(audio=0),None] for f in res.resample(frame))
 if __name__=="__main__":
     buf=sys.stdin.buffer.read()
@@ -35,9 +47,3 @@ if __name__=="__main__":
         m=WhisperModel("small",local_files_only=True,device="cpu",compute_type="int8")
         segments,_=m.transcribe(x,language="vi",initial_prompt="Cecilia, Discord, tiếng Việt.",vad_filter=True,beam_size=2)
         sys.stdout.buffer.write(" ".join(s.text for s in segments).strip().encode())
-
-
-
-
-
-
