@@ -10,7 +10,9 @@ root.configure(bg='#171827');root.minsize(515,430)
 root.option_add('*Font','{Segoe UI} 11')
 def label(t,color='#eae9ff',size=11):
     tk.Label(root,text=t,bg='#171827',fg=color,font=('Segoe UI',size,'bold'),wraplength=500).pack(pady=4)
-label('Cecilia', '#c2acff',22)
+sweet_python=Path('.sweet/Scripts/python.exe').resolve()
+sweet_enabled=sweet_python.exists() and Path('../Cecilia-Sweet.wav').is_file()
+label('Cecilia Sweet • Ngoại tuyến' if sweet_enabled else 'Cecilia • Piper', '#c2acff',22)
 state=tk.StringVar(value='Đang khởi động…')
 tk.Label(root,textvariable=state,bg='#171827',fg='#88e9c2',wraplength=500).pack(pady=6)
 devices={f"{i}  •  {d['name']}":i for i,d in enumerate(sd.query_devices()) if d['hostapi']==0 and d['max_input_channels'] and i!=0}
@@ -39,7 +41,7 @@ def start():
     if not devices:return status('Không tìm thấy mic')
     if proc:stop()
     status('Đang khởi động…')
-    proc=subprocess.Popen([sys.executable,'-X','utf8','listen.py',str(devices[mic.get()]),*(['--screen'] if screen.get() else [])],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
+    proc=subprocess.Popen([str(sweet_python) if sweet_enabled else sys.executable,'-X','utf8','listen.py',str(devices[mic.get()]),*(['--sweet'] if sweet_enabled else []),*(['--screen'] if screen.get() else [])],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
     def worker(p):
         for line in p.stdout:
             if line.startswith(b'['):

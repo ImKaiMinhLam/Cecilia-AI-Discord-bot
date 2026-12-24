@@ -10,13 +10,14 @@ const time=(b,r=false)=>str(b,'gio','Giờ bắt đầu, ví dụ 9h hoặc 14:3
 const duration=b=>num(b,'phut','Thời lượng tính bằng phút',1,960)
 const alarm=(b,r=false)=>num(b,'nhac','Nhắc trước bao nhiêu phút, 0 để chỉ nhắc đúng giờ',0,1440,r)
 const defs=[
+ str(cmd('chat','Trò chuyện với Cecilia bằng tin nhắn'),'tin_nhan','Nói gì với Cecilia nào?',true,2500).addBooleanOption(o=>o.setName('rieng').setDescription('Chỉ bạn thấy câu trả lời trong server')),
  str(cmd('ask','Hỏi Cecilia và nhận câu trả lời trực tiếp'),'cau_hoi','Bạn muốn biết gì?',true,3500).addBooleanOption(o=>o.setName('rieng').setDescription('Chỉ bạn thấy câu trả lời trong server')),
  cmd('add','Thêm vào MyDay').addSubcommand(b=>alarm(duration(time(date(task(b.setName('calendar').setDescription('Thêm một việc vào lịch chung MyDay')),true),true)))),
  num(date(cmd('calendar','Xem lịch MyDay riêng tư')),'so_ngay','Số ngày muốn xem',1,31),
  alarm(duration(time(date(str(old(task(cmd('edit','Sửa giờ, ngày, tên hoặc thời lượng công việc'))),'ten_moi','Tên mới'))))),
  old(alarm(task(cmd('remind','Đổi thời gian nhắc qua DM')),true)),
  old(task(cmd('done','Đánh dấu hoàn thành'))),
- cmd('join','Vào kênh thoại bạn đang tham gia'),
+ cmd('join','Vào kênh để phát nhạc, không nghe hoặc nói'),
  cmd('leave','Rời kênh thoại'),
  str(str(cmd('play','Phát file, link âm thanh hoặc bài trong thư mục Music'),'link','Link âm thanh hoặc trang nghe nhạc',false,1800),'bai','Tên bài trên máy của chủ bot').addAttachmentOption(o=>o.setName('file').setDescription('MP3, WAV, OGG, M4A hoặc FLAC')),
  cmd('pause','Tạm dừng nhạc'),cmd('resume','Phát tiếp'),cmd('stop','Dừng nhạc'),
@@ -30,6 +31,24 @@ async function ask(question,channel="dm",userId){
  if(!r.ok)throw Error('Ollama')
  return (await r.json()).message.content.trim()||'Mình chưa có đủ thông tin để trả lời.'
 }
+const chats=new Map()
+async function chat(i,priv){
+ const text=i.options.getString('tin_nhan',true).trim()
+ if(!text)return 'Bạn nhập tin nhắn nhé.'
+ const key=[i.channelId,i.user.id,!!priv].join(':')
+ const now=Date.now()
+ for(const [k,v] of chats)if(now-v.time>900000)chats.delete(k)
+ const past=chats.get(key)?.messages||[]
+ const user={role:'user',content:text}
+ const prompt='Bạn là Cecilia. Trò chuyện thân thiện, dễ thương, tự nhiên, trả lời ngắn theo ngữ cảnh. Không đóng vai người dùng. Không tuyên bố đã thực hiện thao tác. Nếu được yêu cầu thay đổi lịch, hướng dẫn nhắn riêng cho Cecilia.'+require('./address')(i.inGuild()?'guild':'dm',i.user.id)
+ const r=await fetch('http://127.0.0.1:11434/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(120000),body:JSON.stringify({model:'qwen3.5:4b',think:false,stream:false,options:{num_ctx:8192,num_predict:400},messages:[{role:'system',content:prompt},...past,user]})})
+ if(!r.ok)throw Error('Ollama')
+ const answer=(await r.json()).message.content.trim()
+ if(!answer)throw Error('Empty chat')
+ if(chats.size>=200)chats.delete(chats.keys().next().value)
+ chats.set(key,{time:Date.now(),messages:[...past,user,{role:'assistant',content:answer}].slice(-8)})
+ return answer
+}
 async function register(client){
  const {sync,report}=require('./sync-commands')
  try{return await sync(client.rest,client.application.id,defs,report)}
@@ -38,7 +57,7 @@ async function register(client){
 async function handle(i,client,get,join,stop){
  if(!i.isChatInputCommand()||!defs.some(d=>d.name===i.commandName))return
  const name=i.commandName,opts=i.options
- const priv=name!=='ask'||opts.getBoolean('rieng')
+ const priv=!['ask','chat'].includes(name)||!!opts.getBoolean('rieng')
  await i.deferReply(priv&&i.inGuild()?{flags:MessageFlags.Ephemeral}:{})
  let first=true
  async function reply(data){
@@ -58,7 +77,8 @@ async function handle(i,client,get,join,stop){
    if(text)await reply(text)
  }
  try{
-   if(name==='ask'){const answer=await ask(opts.getString('cau_hoi',true),i.inGuild()?'guild':'dm',i.user.id);require('./vtube').signal(answer);await send(answer);if(i.inGuild()&&!priv)require('./vtube').publicSpeech(answer);return}
+   if(name==='chat')return await send(await chat(i,priv))
+   if(name==='ask'){const answer=await ask(opts.getString('cau_hoi',true),i.inGuild()?'guild':'dm',i.user.id);require('./vtube').signal(answer);await send(answer);return}
    if(['calendar','edit','remind','done','add'].includes(name)){
      const args=Object.fromEntries((name==='add'?opts.data[0].options:opts.data).map(o=>[o.name,o.value]))
      const result=await myday.command(i.user.id,name,args)
@@ -84,7 +104,7 @@ async function handle(i,client,get,join,stop){
       q='play '+(link||title||'')
    }
    await calls.handle(m,q,client,get,join,stop)
- }catch(e){await reply(name==='ask'?'Không nhận được câu trả lời. Kiểm tra Ollama và qwen3.5:4b.':'Chưa thực hiện được. Kiểm tra kết nối và quyền của bot.')}
+ }catch(e){await reply(['ask','chat'].includes(name)?'Không nhận được câu trả lời. Kiểm tra Ollama và qwen3.5:4b.':'Chưa thực hiện được. Kiểm tra kết nối và quyền của bot.')}
 }
 module.exports={defs,handle,register,ask}
 

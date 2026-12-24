@@ -10,3 +10,9 @@ Cài Python 3.12 có Python Launcher, Node.js 22.12 trở lên và Ollama. Bật
 - Trong Discord, cấu hình token riêng và ID chủ bot. Bật Message Content Intent trên Discord Developer Portal. Không chia sẻ token hoặc thư mục dữ liệu cá nhân. Chỉ dùng nhạc được phép phát.
 
 Bản mã nguồn không kèm mô hình, tài khoản hoặc dữ liệu lịch.
+
+## Trò chuyện qua mic
+Sau khi chạy Setup.cmd, đặt bản thu riêng của bạn ở cạnh Cecilia-Studio.cmd với tên Cecilia-Sweet.wav. Dùng giọng được phép sử dụng và bản thu sạch dài từ 3 đến 8 giây. Chạy Discord/Setup-Sweet.cmd một lần khi có mạng để cài [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS) v3 Turbo ONNX int8 cho CPU có VNNI. Bản thu riêng không đi kèm mã nguồn. Mở lại Studio, chọn Rảnh tay. Whisper, Ollama và VieNeu chạy trên máy sau khi tải đủ mô hình. Mic tạm ngừng khi Cecilia trả lời.
+
+## Trò chuyện trên Discord
+Dùng /chat với tin_nhan để trò chuyện, chọn rieng nếu muốn ẩn phản hồi trong máy chủ. Bot giữ tối đa bốn lượt gần nhất trong bộ nhớ theo người, kênh và chế độ riêng tư. Sau 15 phút không trò chuyện, lượt tiếp theo bắt đầu ngữ cảnh mới. /ask dành cho câu hỏi riêng lẻ. Tin nhắn riêng thông thường vẫn hoạt động. Bot không nghe hoặc nói trong kênh thoại. Các lệnh nhạc riêng vẫn có thể phát âm thanh.

@@ -1,6 +1,8 @@
 import sys,os,json,re,time,collections
 import numpy as np
 import sounddevice as sd
+if '--sweet' in sys.argv:
+    os.environ.update(HF_HUB_OFFLINE='1',HF_HUB_DISABLE_TELEMETRY='1')
 import speaker
 from faster_whisper import WhisperModel
 from faster_whisper.vad import get_vad_model
@@ -34,11 +36,20 @@ def loop(device):
     emit('state','Đang nạp Whisper…')
     model=WhisperModel('small',device='cpu',compute_type='int8',local_files_only=True,cpu_threads=5)
     vad=get_vad_model()
+    if '--sweet' in sys.argv:
+        emit('state','Đang nạp giọng Cecilia Sweet trên máy…')
+        try:
+            import sweet_mic
+            engine=sweet_mic.load()
+            speaker.speak=lambda text:sweet_mic.render(engine,text)
+        except Exception as exc:
+            emit('error','Không nạp được Cecilia Sweet • '+type(exc).__name__)
+            return
     history=[]
     while True:
         try:
             with sd.InputStream(device=device,channels=1,samplerate=16000,dtype='float32',blocksize=2560) as mic:
-                emit('state','Mic đang bật • Bạn cứ nói nhé')
+                emit('state','Mic bật • Cecilia Sweet đang nghe ma ma' if '--sweet' in sys.argv else 'Mic đang bật • Bạn cứ nói nhé')
                 def read():
                     a=mic.read(2560)[0][:,0].copy()
                     emit('level',min(100,int(np.sqrt(np.mean(a*a))*1100)))

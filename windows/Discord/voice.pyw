@@ -11,7 +11,7 @@ tk.Label(root,text='Nhập lời thoại hoặc câu hỏi cho Cecilia').pack()
 box=tk.Text(root,height=4,font=('Segoe UI',12),wrap='word',padx=8,pady=8)
 box.pack(fill='x',padx=20,pady=8)
 row=ttk.Frame(root);row.pack()
-state=tk.StringVar(value='Sẵn sàng');vol=tk.IntVar(value=55);auto=tk.BooleanVar(value=False)
+state=tk.StringVar(value='Sẵn sàng');vol=tk.IntVar(value=55)
 events=queue.Queue();proc=None
 def stop():
     global proc
@@ -41,22 +41,13 @@ def update():
             proc=None
         elif x.startswith('"'):reply.set(json.loads(x)[:210])
         elif x.startswith('playing'):state.set('Cecilia đang nói…')
-    flag=home/'voice-auto'
-    if auto.get() and (not flag.exists() or time.time()-flag.stat().st_mtime>2):flag.touch()
-    if not auto.get() and flag.exists():flag.unlink(missing_ok=True)
-    incoming=home/'public-speech.json'
-    if incoming.exists():
-        try:
-            job=json.loads(incoming.read_text(encoding='utf8'));incoming.unlink()
-            if auto.get() and not proc and abs(time.time()-job['time'])<8:start('read',job['text'])
-        except (ValueError,OSError):pass
     root.after(100,update)
 for title,fn in [('Đọc nguyên văn',lambda:start('read')),('Hỏi Cecilia',lambda:start('ask')),('Dừng nói',stop)]:
     ttk.Button(row,text=title,command=fn).pack(side='left',padx=4)
 volume=ttk.Frame(root);volume.pack(pady=(10,2))
 tk.Label(volume,text='Âm lượng').pack(side='left')
 tk.Scale(volume,variable=vol,from_=0,to=100,orient='horizontal',length=245).pack(side='left')
-ttk.Checkbutton(root,text='Đọc câu trả lời công khai của bot Discord',variable=auto).pack()
+tk.Label(root,text='Chỉ phát trên máy • Discord trả lời bằng tin nhắn').pack()
 tk.Label(root,textvariable=state,fg='#5933aa').pack(pady=5)
 reply=tk.StringVar()
 tk.Label(root,textvariable=reply,wraplength=510,justify='left').pack()

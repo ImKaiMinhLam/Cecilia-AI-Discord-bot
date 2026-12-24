@@ -11,7 +11,7 @@ page=viewport(root,490,root["bg"])
 root.option_add("*Font","{Segoe UI} 11")
 def label(t):
     tk.Label(page,text=t).pack(pady=5)
-tk.Label(page,text="Cecilia AI Bot",font=("Segoe UI",19,"bold"),fg="#582697").pack(pady=10)
+tk.Label(page,text="Cecilia • /chat • 14 lệnh",font=("Segoe UI",19,"bold"),fg="#582697").pack(pady=10)
 label("Dán Bot Token tại đây. Token chỉ dùng cho phiên này.")
 entry=ttk.Entry(page,show="●",width=48)
 entry.pack(pady=6)
@@ -99,6 +99,7 @@ entry.bind("<Return>",lambda event: owner.focus())
 owner.bind("<Return>",lambda event: start() if not proc else None)
 entry.focus()
 root.mainloop() if __name__=='__main__' else None
+
 
 
 

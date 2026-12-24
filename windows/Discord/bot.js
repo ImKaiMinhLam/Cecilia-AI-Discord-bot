@@ -4,8 +4,8 @@ const calls=require('./calls')
 const myday=require('./myday')
 const social=require('./social')
 const {Client,Partials,GatewayIntentBits:I}=require('discord.js')
-const V=require('@discordjs/voice'), Opus=require('opusscript')
-const {Readable}=require('stream'), {spawn}=require('child_process')
+const V=require('@discordjs/voice')
+const {spawn}=require('child_process')
 const persona=require('fs').readFileSync('../VTuber/persona.txt','utf8')
 const client=new Client({intents:[I.Guilds,I.GuildMessages,I.GuildVoiceStates,I.DirectMessages],partials:[Partials.Channel],allowedMentions:{parse:[],repliedUser:false}})
 let session=null
@@ -14,9 +14,9 @@ async function ask(content,images=[],chat=false,channel="voice",userId){
  if(!res.ok)throw Error('Ollama '+res.status)
  return (await res.json()).message.content.trim().slice(0,1900)
 }
-function audio(mode,input){
+function prepareMedia(input){
  return new Promise((resolve,reject)=>{
- const p=spawn('.venv/Scripts/python.exe',mode==='media'?['-X','utf8','media.py']:['audio.py',mode],{windowsHide:true,timeout:60000})
+ const p=spawn('.venv/Scripts/python.exe',['-X','utf8','media.py'],{windowsHide:true,timeout:60000})
  const chunks=[]
  p.stdout.on('data',b=>chunks.push(b))
  p.stderr.pipe(process.stderr,{end:false})
@@ -34,36 +34,13 @@ async function join(m,ch=m.member?.voice?.channel){
  if(!ch)return m.reply('Bạn vào kênh thoại trước nhé.')
  if(session)return m.reply('Mình đang có một phiên voice.')
  if(!ch.joinable||!ch.speakable)return m.reply('Mình cần quyền Connect và Speak.')
- const conn=V.joinVoiceChannel({channelId:ch.id,guildId:ch.guild.id,adapterCreator:ch.guild.voiceAdapterCreator,selfDeaf:false,selfMute:false})
+ const conn=V.joinVoiceChannel({channelId:ch.id,guildId:ch.guild.id,adapterCreator:ch.guild.voiceAdapterCreator,selfDeaf:true,selfMute:false})
  const player=V.createAudioPlayer(),s=session={conn,player,uid:m.author.id,ch}
  conn.on('error',()=>stop(s));conn.on(V.VoiceConnectionStatus.Disconnected,()=>stop(s))
  player.on('error',()=>stop(s));conn.subscribe(player)
  try{await V.entersState(conn,V.VoiceConnectionStatus.Ready,30000)}catch(e){stop(s);throw e}
  if(session!==s)return
- await m.reply('Mình chỉ nghe giọng bạn, tối đa 20 giây mỗi lượt. Gọi @Cecilia leave để dừng.')
- let busy=false
- conn.receiver.speaking.on('start',async id=>{
- if(s.music||id!==s.uid||busy||session!==s||player.state.status!==V.AudioPlayerStatus.Idle)return
- busy=true
- const src=conn.receiver.subscribe(id,{end:{behavior:V.EndBehaviorType.AfterSilence,duration:850}})
- const decoder=new Opus(48000,2,Opus.Application.AUDIO)
- const parts=[];let size=0
- const timer=setTimeout(()=>src.destroy(),22000)
- try{
- for await(const packet of src){
- const b=Buffer.from(decoder.decode(packet));parts.push(b);size+=b.length;if(size>=3840000)break
- }
- clearTimeout(timer)
- if(size<48000||session!==s)return
- const text=(await audio('listen',Buffer.concat(parts))).toString().trim()
- if(!text||session!==s)return
- const response=await ask(text,[],false,"voice",id)
- const pcm=await audio('say',response)
- if(session===s&&!s.music)avatar.signal(response,pcm)
- if(session===s&&!s.music)player.play(V.createAudioResource(Readable.from([pcm]),{inputType:V.StreamType.Raw}))
- }catch(e){console.error(e.message);if(session===s)m.reply('Mình chưa nghe rõ hoặc gặp lỗi âm thanh. Bạn thử lại nhé.').catch(()=>{})}
- finally{clearTimeout(timer);decoder.delete();busy=false}
- })
+ await m.reply('Đã vào kênh nhạc. Cecilia chỉ trò chuyện bằng tin nhắn, không nghe hoặc nói trong cuộc gọi.')
 }
 client.on('voiceStateUpdate',(a,b)=>{if(session&&b.guild.id===session.ch.guild.id&&b.id===session.uid&&b.channelId!==session.ch.id)stop(session)})
 client.on('messageCreate',async m=>{
@@ -84,12 +61,12 @@ client.on('messageCreate',async m=>{
  if(!q&&!urls.length)return m.reply('Gọi tên mình kèm ảnh, link hoặc câu hỏi nhé 😊')
  if(/^icon$/i.test(q))return m.reply('😊 💜 ✨ 😂 🥰 👋 🎉 😎')
  await m.channel.sendTyping().catch(()=>{})
- const media=urls.length||/https?:\/\//i.test(q)?JSON.parse((await audio('media',JSON.stringify({q,urls}))).toString()):{images:[],extra:'',note:''}
+ const media=urls.length||/https?:\/\//i.test(q)?JSON.parse((await prepareMedia(JSON.stringify({q,urls}))).toString()):{images:[],extra:'',note:''}
  if(media.note&&!media.images.length&&!media.extra)return social.reply(m,media.note,q)
  const answer=await ask((q||'Mô tả ảnh này nhé.')+media.extra,media.images,true,m.guild?"guild":"dm",m.author.id)
  avatar.signal(answer)
  await social.reply(m,[media.note,answer].filter(Boolean).join('\n'),q)
- if(m.guild)avatar.publicSpeech(answer)
+
  }catch(e){console.error(e.message);await m.reply('Chưa kết nối được. Kiểm tra Ollama và quyền Discord nhé.').catch(()=>{})}
 })
 client.on('interactionCreate',i=>slash.handle(i,client,()=>session,join,stop).catch(e=>console.error(e.code)))
@@ -108,7 +85,7 @@ client.once('clientReady',c=>{
 })
 if(process.argv.includes('--test')){
  console.log(V.generateDependencyReport())
- ask('Bạn tên gì?').then(async t=>{console.log(t);const b=await audio('say',t);console.log((await audio('listen',b)).toString())})
+ console.log('Discord text chat only')
 }else{
  const token=process.env.CECILIA_BOT_TOKEN
  delete process.env.CECILIA_BOT_TOKEN

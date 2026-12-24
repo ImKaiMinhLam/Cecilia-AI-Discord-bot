@@ -192,5 +192,6 @@ if __name__=='__main__':
     mic_state()
     if '--avatar' in sys.argv:show('VTuber')
     if '--mic' in sys.argv:show('Rảnh tay')
+    if '--discord' in sys.argv:show('Discord')
     if '--settings' in sys.argv:show('Xưng hô')
     root.mainloop()
