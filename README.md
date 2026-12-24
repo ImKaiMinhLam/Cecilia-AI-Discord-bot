@@ -117,3 +117,7 @@ Lưu ý: chỉ dùng model giọng có giấy phép cho phép, và không dùng 
 Mở `Cecilia Bot.command` để chạy bot liên tục; đóng cửa sổ Terminal để dừng. Mỗi lần mở file, launcher ngăn chạy trùng bot. Log hoạt động và hội thoại sẽ hiện trong cửa sổ Terminal, không ghi thành file log riêng.
 
 VTube Studio mở thủ công. Khi app đã mở và bật Settings → Start API, chạy `/connectvts` trong server và bấm **Allow** nếu VTube Studio hỏi quyền.
+
+## Windows
+
+[Cecilia Studio](windows/README.md) includes chat, local screen analysis, MyDay, Discord, hands-free voice and VTube Studio.

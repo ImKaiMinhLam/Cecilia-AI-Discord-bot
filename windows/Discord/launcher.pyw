@@ -1,0 +1,112 @@
+from scroll_ui import viewport
+import os,subprocess,webbrowser,tkinter as tk
+from tkinter import ttk
+from pathlib import Path
+os.chdir(Path(__file__).resolve().parent)
+root=globals().get('host') or tk.Tk()
+root.title("Cecilia  •  Discord + MyDay  |  Cập nhật lệnh")
+root.geometry("760x650")
+root.minsize(580,260)
+page=viewport(root,490,root["bg"])
+root.option_add("*Font","{Segoe UI} 11")
+def label(t):
+    tk.Label(page,text=t).pack(pady=5)
+tk.Label(page,text="Cecilia AI Bot",font=("Segoe UI",19,"bold"),fg="#582697").pack(pady=10)
+label("Dán Bot Token tại đây. Token chỉ dùng cho phiên này.")
+entry=ttk.Entry(page,show="●",width=48)
+entry.pack(pady=6)
+label("Discord User ID của bạn (không phải ID bot)")
+owner=ttk.Entry(page,width=48)
+owner.pack(pady=4)
+profile=Path(os.environ['APPDATA'])/'CeciliaMyDay'
+profile.mkdir(parents=True,exist_ok=True)
+idfile=profile/'discord-owner.txt'
+if idfile.is_file():owner.insert(0,idfile.read_text().strip())
+label("Dùng chung lịch với app MyDay trên máy này. Không cần mã đồng bộ.")
+label("ID được nhớ trên máy. Để trống nếu chỉ muốn chat.")
+cloud=tk.StringVar(value="MyDay chưa kết nối")
+tk.Label(page,textvariable=cloud,fg="#245786",wraplength=540).pack(pady=5)
+app_id=tk.StringVar()
+commands=tk.StringVar(value="Lệnh Discord sẽ đăng ký sau khi kết nối")
+tk.Label(page,textvariable=commands,fg="#582697").pack(pady=4)
+status=tk.StringVar(value="Đang chờ Bot Token")
+proc=None
+def stop():
+    global proc
+    if proc and proc.poll() is None: proc.terminate()
+    proc=None
+    btn.configure(text="Kết nối Discord")
+    cloud.set("MyDay đã dừng")
+    commands.set('Đã dừng đăng ký lệnh')
+    status.set("Đã dừng")
+def check():
+    if not proc:return
+    if proc.poll()!=None:
+        stop()
+        status.set("Không kết nối được. Kiểm tra token và mạng.")
+    else:root.after(500,check)
+def start():
+    global proc
+    if proc:return stop()
+    token=entry.get().strip()
+    if token:
+        commands.set("Đang chờ Discord đăng ký lệnh…")
+    if not token:return
+    uid=owner.get().strip()
+    if uid and not (uid.isascii() and uid.isdigit() and 17<=len(uid)<=20):
+        cloud.set("Cần Discord User ID cá nhân gồm 17–20 chữ số.");return
+    idfile.write_text(uid)
+    cloud.set("Đang chờ lịch chung…" if uid else "MyDay đang tắt")
+    entry.delete(0,"end")
+    proc=subprocess.Popen([str(Path("node-v26.15.1-win-x64/node.exe")) if Path("node-v26.15.1-win-x64/node.exe").exists() else "node","bot.js"],env=dict(os.environ,CECILIA_BOT_TOKEN=token,DISCORD_OWNER_ID=uid,CECILIA_SYNC_PIPE="1"),creationflags=subprocess.CREATE_NO_WINDOW,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+    btn.configure(text="Dừng bot")
+    status.set("Đang kết nối…")
+    import threading
+    def read(p):
+        for raw in p.stdout:
+            line=raw.decode(errors="replace").strip()
+            if p is not proc:break
+            if line.startswith("Online:"):root.after(0,status.set,line)
+            elif line.startswith("AppID:"):root.after(0,app_id.set,line[7:].strip())
+            elif line.startswith("Lệnh Discord:"):root.after(0,commands.set,line)
+            elif line.startswith("MyDay:"):root.after(0,cloud.set,line)
+    threading.Thread(target=read,args=(proc,),daemon=True).start()
+    check()
+btn=ttk.Button(page,text="Kết nối Discord",command=start)
+btn.pack(pady=5)
+ttk.Button(page,text="Điều khiển VTube Studio",command=lambda:root.navigate('VTuber') if hasattr(root,'navigate') else os.startfile('Cecilia-VTube.cmd')).pack(pady=3)
+def update_commands():
+    if not proc or proc.poll()!=None:
+        commands.set("Kết nối bot trước để cập nhật lệnh.")
+        return
+    commands.set("Đang kiểm tra lệnh trên Discord…")
+    try:
+        proc.stdin.write(b"sync\n")
+        proc.stdin.flush()
+    except OSError:commands.set("Kết nối lại bot để cập nhật lệnh.")
+ttk.Button(page,text="Cập nhật lệnh Discord",command=update_commands).pack(pady=3)
+tk.Label(page,textvariable=status,fg="#582697").pack(pady=6)
+def install_user():
+    if not app_id.get().isdigit():return commands.set("Kết nối Cecilia trước nhé.")
+    if 'Có User Install' not in commands.get():
+        webbrowser.open('https://discord.com/developers/applications/'+app_id.get()+'/installation')
+    else:webbrowser.open('https://discord.com/oauth2/authorize?client_id='+app_id.get()+'&integration_type=1&scope=applications.commands')
+ttk.Button(page,text="Cài lệnh cho tài khoản Discord",command=install_user).pack(pady=4)
+ttk.Button(page,text="Mở Discord Developer Portal",command=lambda:webbrowser.open("https://discord.com/developers/applications")).pack()
+label("/ask  •  /add calendar  •  /calendar  •  /join  •  /play  •  /invite")
+root.protocol("WM_DELETE_WINDOW",lambda:(stop(),root.destroy()))
+entry.bind("<Return>",lambda event: owner.focus())
+owner.bind("<Return>",lambda event: start() if not proc else None)
+entry.focus()
+root.mainloop() if __name__=='__main__' else None
+
+
+
+
+
+
+
+
+
+
+

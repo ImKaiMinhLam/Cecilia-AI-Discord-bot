@@ -13,3 +13,13 @@ __pycache__/
 *.log
 .cecilia-bot.lock/
 Cecilia VTuber.app/
+node_modules/
+node-v*/
+Music/
+*.onnx*
+*.sqlite*
+*.db
+*-status.txt
+vts-auth.txt
+discord-owner.txt
+preferences.json
