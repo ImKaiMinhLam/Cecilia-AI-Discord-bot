@@ -1,7 +1,6 @@
 const V=require('@discordjs/voice')
 const {spawn}=require('node:child_process')
-const online=require('./open_music')
-const songs=require('./songs'),catalog=require('./catalog')
+const resolver=require('./resolve_music'),catalog=require('./catalog')
 const ext=/\.(mp3|wav|flac|ogg|opus|m4a)$/i
 const cooldown=new Map()
 function channel(m,client){
@@ -113,46 +112,16 @@ const extra=t.match(/^(queue|hàng đợi|danh sách nhạc|skip|bỏ qua|qua b�
    endMusic(s);return answer('Đã dừng nhạc.')
  }
  if(enter){if(s)return answer('Mình đang ở trong kênh với bạn rồi.');await join(m,ch);return true}
- const owner=m.author.id===process.env.DISCORD_OWNER_ID
- const uploads=require('./uploads')
- let missing='Chưa tìm thấy bản được phép phát. Thử gõ Moonlight Sonata, Ave Maria hoặc Nocturne trong /play.'
  let job
  if(file){
    if(file.size>33554432)return answer('Tệp vượt quá 32 MB.')
    job={url:file.url,label:file.name}
-   uploads.remember(m.author.id,file)
- }else if(link){
-   let u
-   try{u=new URL(link)}catch{return answer('Đường dẫn chưa hợp lệ.')}
-   if(u.username||u.password)return answer('Hãy dùng đường dẫn không chứa thông tin đăng nhập.')
-   const meta=await catalog.lookup(u)
-   if(meta.direct)job={url:link,label:u.hostname}
-   else if(meta.title){
-     const hit=owner&&songs.pick(meta.title,meta.artist)
-     job=hit?{file:hit.file,relative:hit.relative}:uploads.find(m.author.id,meta.title)||online.pick(meta.title)
-   }
+   require('./uploads').remember(m.author.id,file)
  }else{
-   const name=play?.[1].trim()
-   if(!name)return answer('Nhập tên bài sau /play bai: hoặc nhắn “phát bài …” nhé.')
-   for(const term of new Set([name,name.replace(/ (?:đi|nhé|nha)$/iu,'')])){
-     if(!term)continue
-     const local=owner&&songs.find(term)[0]
-     const recent=uploads.find(m.author.id,term)
-     if(local&&(!recent||local.rank<=0))job={file:local.file,relative:local.relative}
-     else job=recent||online.pick(term)
-     if(job)break
-   }
-   if(!job){
-     const [top]=await require('./youtube_metadata').search(name)
-     if(top){
-       const exact=top.title+' '+top.artist
-       const local=owner&&songs.pick(top.title,top.artist)
-       job=local?{file:local.file,relative:local.relative}:uploads.find(m.author.id,exact)||uploads.find(m.author.id,top.title)||online.pick(exact)
-       if(!job)missing='Tìm thấy “'+top.title+'” — '+top.artist+' trên YouTube Music, nhưng chưa có bản được phép phát trong voice.'
-     }
-   }
+   const result=await resolver.resolve(play?.[1]||'',m.author.id)
+   if(!result.job)return answer(result.error)
+   job=result.job
  }
- if(!job)return answer(missing)
  if(!s){await join(m,ch);s=get()}
  if(s&&s.uid===m.author.id&&s.ch.id===ch.id&&s.conn.state.status===V.VoiceConnectionStatus.Ready)await startMusic(s,job,m)
  return true

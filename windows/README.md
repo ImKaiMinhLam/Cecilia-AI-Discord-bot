@@ -57,3 +57,9 @@ Danh mục hiện có thêm 11 bài hát Mỹ do [Tom Lehrer](https://www.tomleh
 Cecilia dùng ytmusicapi 1.12.5 ở vùng Việt Nam để tra tên bài và nghệ sĩ. Khi /play chưa tìm thấy trong thư viện, các tệp đã gửi hoặc kho công cộng, bot gửi tên tìm kiếm đến YouTube Music và đối chiếu thông tin kết quả đầu tiên với các nguồn phát đó. /timnhac cũng dùng YouTube Music cùng Apple Music và Deezer. Không cần cookie hay khóa API. Cecilia không lấy âm thanh từ YouTube Music.
 
 Thử bằng lệnh /play với ô bai là “New Math by Tom Lehrer”. Chạy kiểm tra bằng node test_yt.cjs --live trong thư mục Discord.
+
+## Cú pháp nhạc từ bản Python
+- /play với ô bai nhận tên hoặc link. Sau khi kiểm tra nguồn phát có sẵn, Cecilia thử tìm thông tin bài hát trên SoundCloud nếu có SOUNDCLOUD_ACCESS_TOKEN trong môi trường chạy bot, rồi đến YouTube Music. Có thể dùng tiền tố sc: hoặc yt: để chọn dịch vụ tra cứu.
+- Với link Spotify, SoundCloud và YouTube, Cecilia dùng tên bài và nghệ sĩ để tìm bản khớp trong thư viện, tệp người dùng đã gửi hoặc kho công cộng. Bot không trích luồng âm thanh từ các dịch vụ này.
+- /clearqueue tương đương /clear. /stopmusic tương đương /stop. Không tìm thấy bài sẽ giữ nguyên hàng đợi, chế độ lặp và hẹn giờ.
+- Kiểm tra bằng node test_legacy.cjs. Thêm --live để thử tra thông tin MISERY HARDTEKK với kênh mô phỏng.
