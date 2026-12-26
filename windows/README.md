@@ -50,3 +50,5 @@ Vào kênh thoại có Cecilia và nhập `/play bai: Moonlight Sonata`. Ô bai 
 Danh mục gồm 126 bản thu nhạc cổ điển do Wikimedia Commons ghi nhận là CC0, bao gồm [Open Goldberg Variations](https://opengoldbergvariations.org/). Tên và liên kết nguồn được lưu trong Discord/open-music.json. Cecilia ưu tiên bản khớp từ thư viện của chủ bot và tệp đã gửi. Nếu chưa có, bot tra danh mục trực tuyến, đọc luồng HTTPS vào bộ nhớ rồi chuyển âm thanh vào kênh Discord. Bot không ghi tệp nhạc xuống ổ đĩa. Danh mục có giới hạn và một số URL có thể ngừng hoạt động.
 
 Kiểm thử từ thư mục Discord bằng `node test_online.cjs --live`. Lệnh dùng một phần luồng CC0 thật và kiểm tra bộ mã hóa, không gửi âm thanh lên Discord.
+
+Danh mục hiện có thêm 11 bài hát Mỹ do [Tom Lehrer](https://www.tomlehrersongs.org/) sáng tác và công bố vào phạm vi công cộng. Thử /play với New Math, Silent E hoặc The Vatican Rag. Đây là các bài hát hài châm biếm. Tổng số bản thu trực tuyến là 137.

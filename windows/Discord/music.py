@@ -9,7 +9,10 @@ def play_open(index):
     if type(index) is not int or not 0<=index<len(tracks):raise ValueError()
     row=tracks[index]
     url=urlsplit(row['url'])
-    if row['license']!='CC0' or url.scheme!='https' or url.netloc!='upload.wikimedia.org' or not url.path.startswith('/wikipedia/commons/'):raise ValueError()
+    sources={('CC0','upload.wikimedia.org'):'/wikipedia/commons/',
+             ('Public domain','www.tomlehrersongs.org'):'/wp-content/uploads/2021/10/'}
+    prefix=sources.get((row['license'],url.netloc))
+    if not prefix or url.scheme!='https' or not url.path.startswith(prefix):raise ValueError()
     fmt={'.ogg':'ogg','.oga':'ogg','.mp3':'mp3','.wav':'wav'}[Path(url.path).suffix]
     ctx=ssl.create_default_context()
     ctx.load_verify_locations(certifi.where())

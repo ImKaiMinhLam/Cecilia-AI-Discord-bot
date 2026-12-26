@@ -6,8 +6,8 @@ const {suggest}=require('./songs')
 const tracks=require('./open-music.json')
 async function main(){
  for(const t of tracks){
-   assert.equal(t.license,'CC0')
-   assert.equal(new URL(t.url).hostname,'upload.wikimedia.org')
+   assert.equal(t.license,new URL(t.url).hostname==='upload.wikimedia.org'?'CC0':'Public domain')
+   assert(['upload.wikimedia.org','www.tomlehrersongs.org'].includes(new URL(t.url).hostname))
    assert.ok(music.pick(t.title))
  }
  assert.equal(music.pick('ánh trăng').label,'Beethoven — Moonlight Sonata')
@@ -30,7 +30,7 @@ async function main(){
    }
  })
  const i={user:{id:'guest'},member:{voice:{channel:ch}},guild:{},inGuild:()=>true,isChatInputCommand:()=>true,commandName:'play',
- deferReply:async()=>{},editReply:async p=>replies.push(p),options:{getString:k=>k==='bai'?'Moonlight Sonata':null,getAttachment:()=>null}}
+ deferReply:async()=>{},editReply:async p=>replies.push(p),options:{getString:k=>k==='bai'?(process.argv[3]||'Moonlight Sonata'):null,getAttachment:()=>null}}
  try{
    await handle(i,{},()=>s,async()=>{s={uid:'guest',ch,conn:{state:{status:V.VoiceConnectionStatus.Ready}},player}})
    await ready

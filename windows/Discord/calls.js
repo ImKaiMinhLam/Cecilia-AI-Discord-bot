@@ -31,7 +31,7 @@ function stream(s,job,finish){
  let started=false
  const failed=()=>{
    if(s.music!==p)return
-   p.notify?.(job.openId!=null?'Không mở được luồng Wikimedia. Thử lại hoặc chọn bản khác nhé.':'Không đọc được bài này. Kiểm tra định dạng và giới hạn 32 MB.')
+   p.notify?.(job.openId!=null?'Không mở được luồng nhạc trực tuyến. Thử lại hoặc chọn bản khác nhé.':'Không đọc được bài này. Kiểm tra định dạng và giới hạn 32 MB.')
    finish(false)
  }
  p.on('error',failed);p.stdin.on('error',failed);p.stderr.resume()
