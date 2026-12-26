@@ -25,7 +25,8 @@ async function metadata(url){
 async function search(name){
  const q=encodeURIComponent(name.trim().slice(0,150))
  if(!q)return []
- const [apple,deezer]=await Promise.all([
+ const [youtube,apple,deezer]=await Promise.all([
+   require('./youtube_metadata').search(name),
    metadata('https://itunes.apple.com/search?country=VN&entity=song&limit=4&term='+q).catch(()=>null),
    metadata('https://api.deezer.com/search/track?limit=4&q='+q).catch(()=>null)
  ])
@@ -39,6 +40,7 @@ async function search(name){
    results.set(key,row)
  }
  for(let i=0;i<4;i++){
+   add(youtube[i]?.title,youtube[i]?.artist,'videoId',youtube[i]?.videoId)
    add(a[i]?.trackName,a[i]?.artistName,'url',a[i]?.trackViewUrl)
    add(d[i]?.title,d[i]?.artist?.name,'deezer',d[i]?.link)
  }
@@ -119,11 +121,13 @@ function choices(name,original,results=[]){
  }
  if(original)add('Mở bản gốc',original)
  const top=results[0]
+ if(top?.videoId)add('YouTube Music','https://music.youtube.com/watch?v='+top.videoId)
  if(top?.url?.startsWith('https://music.apple.com/'))add('Nghe trên Apple Music',top.url)
  if(top?.deezer?.startsWith('https://www.deezer.com/'))add('Nghe trên Deezer',top.deezer)
  if(query)for(const [label,base] of platforms){
    if(top?.url?.startsWith('https://music.apple.com/')&&label==='Apple Music')continue
    if(top?.deezer?.startsWith('https://www.deezer.com/')&&label==='Deezer')continue
+   if(top?.videoId&&label==='YouTube Music')continue
    add(label,base+query)
  }
  const lines=results.map(x=>('• '+x.title+' — '+x.artist).slice(0,160))

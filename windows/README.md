@@ -52,3 +52,8 @@ Danh mục gồm 126 bản thu nhạc cổ điển do Wikimedia Commons ghi nh�
 Kiểm thử từ thư mục Discord bằng `node test_online.cjs --live`. Lệnh dùng một phần luồng CC0 thật và kiểm tra bộ mã hóa, không gửi âm thanh lên Discord.
 
 Danh mục hiện có thêm 11 bài hát Mỹ do [Tom Lehrer](https://www.tomlehrersongs.org/) sáng tác và công bố vào phạm vi công cộng. Thử /play với New Math, Silent E hoặc The Vatican Rag. Đây là các bài hát hài châm biếm. Tổng số bản thu trực tuyến là 137.
+
+## Nhận diện tên bài bằng YouTube Music
+Cecilia dùng ytmusicapi 1.12.5 ở vùng Việt Nam để tra tên bài và nghệ sĩ. Khi /play chưa tìm thấy trong thư viện, các tệp đã gửi hoặc kho công cộng, bot gửi tên tìm kiếm đến YouTube Music và đối chiếu thông tin kết quả đầu tiên với các nguồn phát đó. /timnhac cũng dùng YouTube Music cùng Apple Music và Deezer. Không cần cookie hay khóa API. Cecilia không lấy âm thanh từ YouTube Music.
+
+Thử bằng lệnh /play với ô bai là “New Math by Tom Lehrer”. Chạy kiểm tra bằng node test_yt.cjs --live trong thư mục Discord.

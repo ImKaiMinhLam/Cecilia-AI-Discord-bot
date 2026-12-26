@@ -1,3 +1,4 @@
+process.env.CECILIA_TEST_OFFLINE='1'
 const assert=require('node:assert/strict')
 const {handle,defs}=require('./slash')
 const calls=require('./calls')

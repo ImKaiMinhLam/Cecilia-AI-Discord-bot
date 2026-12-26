@@ -1,5 +1,5 @@
 const tracks=require('./open-music.json')
-const norm=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim()
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const index=tracks.map(({title,aliases},id)=>{
  const key=norm(title)
  return {id,title,key,words:new Set((key+' '+norm(aliases)).split(' '))}

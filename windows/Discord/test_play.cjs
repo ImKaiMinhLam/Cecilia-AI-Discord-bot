@@ -1,3 +1,4 @@
+process.env.CECILIA_TEST_OFFLINE='1'
 const assert=require('node:assert/strict')
 const V=require('@discordjs/voice'),{handle}=require('./slash'),uploads=require('./uploads')
 const ch={id:'1'},jobs=[],answers=[]

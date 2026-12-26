@@ -115,7 +115,7 @@ const extra=t.match(/^(queue|hàng đợi|danh sách nhạc|skip|bỏ qua|qua b�
  if(enter){if(s)return answer('Mình đang ở trong kênh với bạn rồi.');await join(m,ch);return true}
  const owner=m.author.id===process.env.DISCORD_OWNER_ID
  const uploads=require('./uploads')
- const missing='Chưa tìm thấy bản được phép phát. Thử gõ Moonlight Sonata, Ave Maria hoặc Nocturne trong /play.'
+ let missing='Chưa tìm thấy bản được phép phát. Thử gõ Moonlight Sonata, Ave Maria hoặc Nocturne trong /play.'
  let job
  if(file){
    if(file.size>33554432)return answer('Tệp vượt quá 32 MB.')
@@ -142,6 +142,15 @@ const extra=t.match(/^(queue|hàng đợi|danh sách nhạc|skip|bỏ qua|qua b�
      else job=recent||online.pick(term)
      if(job)break
    }
+   if(!job){
+     const [top]=await require('./youtube_metadata').search(name)
+     if(top){
+       const exact=top.title+' '+top.artist
+       const local=owner&&songs.pick(top.title,top.artist)
+       job=local?{file:local.file,relative:local.relative}:uploads.find(m.author.id,exact)||uploads.find(m.author.id,top.title)||online.pick(exact)
+       if(!job)missing='Tìm thấy “'+top.title+'” — '+top.artist+' trên YouTube Music, nhưng chưa có bản được phép phát trong voice.'
+     }
+   }
  }
  if(!job)return answer(missing)
  if(!s){await join(m,ch);s=get()}
@@ -149,3 +158,4 @@ const extra=t.match(/^(queue|hàng đợi|danh sách nhạc|skip|bỏ qua|qua b�
  return true
 }
 module.exports={handle,endMusic,startMusic}
+
