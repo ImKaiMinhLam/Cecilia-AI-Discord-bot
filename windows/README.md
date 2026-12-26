@@ -38,3 +38,8 @@ Khi không có tệp khớp, Cecilia gửi tên bài đến danh mục Apple đ�
 Dùng `/timnhac tu_khoa: tên bài hoặc URL` hoặc nhắn riêng “tìm bài hát …” khi chưa vào kênh thoại. Cecilia tìm tên bài trên Apple Music và Deezer, trả tối đa bốn kết quả cùng các nút nghe hoặc tìm trên mười nền tảng. Nút tìm kiếm mở trang tra cứu, có thể chưa khớp bản thu bạn muốn. Với đường dẫn khác, Cecilia thử lấy tên bài và nghệ sĩ từ thông tin công khai của trang nhạc. Các trang ẩn thông tin, yêu cầu đăng nhập hoặc chặn truy cập tự động có thể chỉ hiện link gốc.
 
 Ô bai của /play nhận tên hoặc đường dẫn. Tên bài hoặc thông tin lấy từ trang có thể được gửi đến hai dịch vụ tra cứu. Bot chỉ phát trong voice từ thư viện được liên kết hoặc tệp âm thanh bạn cung cấp và có quyền phát. Không tải luồng phát của các trang nghe nhạc.
+
+## Phát ngay trong voice
+Vào kênh thoại và gõ /play với tên bài ở ô bai. Cecilia chọn bản khớp đầu tiên trong thư viện của chủ bot hoặc trong các tệp bạn đã gửi để phát. Nếu đang phát, bài mới được xếp vào hàng đợi. Khi không có bản phù hợp, /play chỉ báo bằng chữ. Nút mở dịch vụ nghe nhạc dành cho /timnhac.
+
+Với tệp đính kèm để phát, bot nhớ tạm tên và liên kết Discord theo từng người trong bộ nhớ tiến trình, tối đa một giờ hoặc đến khi URL hết hạn, tùy thời điểm nào đến trước. Khởi động lại sẽ xóa danh sách tạm. Nếu muốn dùng lâu dài, hãy liên kết thư viện của bạn.

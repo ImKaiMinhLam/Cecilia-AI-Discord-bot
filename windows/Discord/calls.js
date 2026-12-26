@@ -72,41 +72,8 @@ async function handle(m,q,client,get,join,stop){
  const control=t.match(/^(dừng nhạc|tắt nhạc|stop|tạm dừng|pause|phát tiếp|tiếp tục nhạc|resume)(?: nhạc)?(?: đi| nhé| nha)?$/iu)
 const extra=t.match(/^(queue|hàng đợi|danh sách nhạc|skip|bỏ qua|qua bài|bài tiếp|clear|xóa hàng đợi|loop|lặp|timer|hẹn giờ tắt nhạc|tắt nhạc sau|hủy hẹn giờ nhạc)(?:\s+(.+))?$/iu)
  if(!extra&&!music&&!enter&&!leave&&!control&&!(invite&&target))return false
- let job
- if(music&&!control&&!extra){
-   const owner=m.author.id===process.env.DISCORD_OWNER_ID
-   if(file)job={url:file.url,label:file.name}
-   else if(link){
-     let u
-     try{u=new URL(link)}catch{return answer('Đường dẫn chưa hợp lệ.')}
-     if(u.username||u.password)return answer('Hãy dùng đường dẫn không chứa thông tin đăng nhập.')
-     const meta=await catalog.lookup(u)
-     if(!meta.direct){
-       const hit=owner&&meta?.title&&songs.pick(meta.title,meta.artist)
-       if(!hit){
-         await m.reply(await catalog.byTitle(meta,link))
-         return true
-       }
-       job={file:hit.file,relative:hit.relative}
-     }else job={url:link,label:u.hostname}
-   }else{
-     const name=play[1].trim()
-     if(!name)return answer('Nhập tên bài sau /play bai: hoặc nhắn “phát bài …” nhé.')
-     let matches=owner?songs.find(name):[]
-     if(owner&&!matches.length)matches=songs.find(name.replace(/ (?:đi|nhé|nha)$/iu,''))
-     if(!matches.length){
-       const rows=await catalog.search(name)
-       const hit=owner&&rows[0]&&songs.pick(rows[0].title,rows[0].artist)
-       if(!hit){await m.reply(catalog.choices(name,null,rows));return true}
-       matches=[hit]
-     }
-     if(matches.length>1&&matches[0].rank===matches[1].rank)
-       return answer('Có nhiều bài phù hợp. Chọn trong /play bai: nhé.\n'+matches.slice(0,5).map(x=>'• '+x.file).join('\n'))
-     job={file:matches[0].file,relative:matches[0].relative}
-   }
- }
  const ch=channel(m,client)
- if(!ch)return answer('Bạn vào một kênh thoại trong server có Cecilia trước nhé. Nếu đang ở nhiều server, hãy gọi mình tại server đó.')
+ if(!ch)return answer('Bạn vào một kênh thoại có Cecilia trước nhé.')
  if(invite&&target){
    if(!m.guild)return answer('Bạn gắn thẻ người muốn mời trong server nhé.')
    const member=m.mentions.members?.get(target[1])
@@ -145,6 +112,37 @@ const extra=t.match(/^(queue|hàng đợi|danh sách nhạc|skip|bỏ qua|qua b�
    endMusic(s);return answer('Đã dừng nhạc.')
  }
  if(enter){if(s)return answer('Mình đang ở trong kênh với bạn rồi.');await join(m,ch);return true}
+ const owner=m.author.id===process.env.DISCORD_OWNER_ID
+ const uploads=require('./uploads')
+ const missing='Chưa có bản phát được trong thư viện. Gửi tệp bằng /play file một lần để phát lại theo tên trong phiên này.'
+ let job
+ if(file){
+   if(file.size>33554432)return answer('Tệp vượt quá 32 MB.')
+   job={url:file.url,label:file.name}
+   uploads.remember(m.author.id,file)
+ }else if(link){
+   let u
+   try{u=new URL(link)}catch{return answer('Đường dẫn chưa hợp lệ.')}
+   if(u.username||u.password)return answer('Hãy dùng đường dẫn không chứa thông tin đăng nhập.')
+   const meta=await catalog.lookup(u)
+   if(meta.direct)job={url:link,label:u.hostname}
+   else if(meta.title){
+     const hit=owner&&songs.pick(meta.title,meta.artist)
+     job=hit?{file:hit.file,relative:hit.relative}:uploads.find(m.author.id,meta.title)
+   }
+ }else{
+   const name=play?.[1].trim()
+   if(!name)return answer('Nhập tên bài sau /play bai: hoặc nhắn “phát bài …” nhé.')
+   for(const term of new Set([name,name.replace(/ (?:đi|nhé|nha)$/iu,'')])){
+     if(!term)continue
+     const local=owner&&songs.find(term)[0]
+     const recent=uploads.find(m.author.id,term)
+     if(local&&(!recent||local.rank<=0))job={file:local.file,relative:local.relative}
+     else job=recent
+     if(job)break
+   }
+ }
+ if(!job)return answer(missing)
  if(!s){await join(m,ch);s=get()}
  if(s&&s.uid===m.author.id&&s.ch.id===ch.id&&s.conn.state.status===V.VoiceConnectionStatus.Ready)await startMusic(s,job,m)
  return true

@@ -6,9 +6,9 @@ global.fetch=async url=>({ok:true,json:async()=>url.includes('deezer')?{data:[{t
 const mock={user:{id:'test'},member:{},inGuild:()=>true,isChatInputCommand:()=>true,
  deferReply:async()=>{},editReply:async p=>data.push(p),options:{getString:k=>k==='link'?null:'Cecilia',getAttachment:()=>null}}
 ;(async()=>{
- for(const commandName of ['timnhac','play'])await handle({...mock,commandName})
+ for(const commandName of ['timnhac'])await handle({...mock,commandName})
  await calls.handle({author:mock.user,reply:async p=>data.push(p)},'tìm bài hát Cecilia')
- assert.equal(data.length,3)
+ assert.equal(data.length,2)
  for(const p of data){
    assert.match(p.content,/Cecilia — Test/)
    assert.equal(p.components.flatMap(r=>r.components).length,10)
