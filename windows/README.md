@@ -28,3 +28,8 @@ Chủ bot vào Discord → Thêm bài hát để chép tệp được phép phá
 - /loop chọn một bài, cả hàng đợi hoặc tắt.
 - /timer phut:30 dừng nhạc và xóa hàng đợi sau 30 phút. Nhập 0 để hủy. Hẹn giờ vẫn chạy khi tạm dừng.
 - /stop dừng nhạc, bỏ lặp, hủy hẹn giờ và xóa hàng đợi. /leave rời kênh.
+
+## Liên kết thư viện và tra tên bài
+Chạy Lien-ket-nhac.cmd hoặc chọn Liên kết thư viện trong tab Discord. Chỉ chọn thư mục chứa nhạc được phép phát. Các thư mục con cũng được tìm theo tên tệp. Thư mục đồng bộ cần cho phép Windows đọc tệp trên máy. Chỉ ID chủ bot có quyền chọn nhạc từ thư viện.
+
+Khi không có tệp khớp, Cecilia gửi tên bài đến danh mục Apple để tra thông tin. Với các liên kết được hỗ trợ, bot dùng tiêu đề từ oEmbed, thông tin bài hoặc tên trong URL để đối chiếu thư viện. Nếu không có bản phát, các nút mở nền tảng nghe nhạc trên thiết bị người dùng. Bot không lấy luồng nhạc từ trang nghe nhạc. Tìm kiếm trực tuyến cần có mạng.

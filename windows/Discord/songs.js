@@ -1,17 +1,41 @@
 const fs=require('node:fs'),path=require('node:path')
 const ext=/\.(mp3|wav|flac|ogg|opus|m4a)$/i
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
-function find(query,dir=path.join(__dirname,'Music')){
+const config=path.join(process.env.APPDATA||'.','CeciliaMyDay','music-folder.json')
+let index={expires:0}
+function linked(){
+ try{
+   const root=JSON.parse(fs.readFileSync(config,'utf8'))
+   if(index.root===root&&Date.now()<index.expires)return index.files
+   const files=[],todo=['']
+   let visited=0
+   while(todo.length&&visited++<1000&&files.length<10000){
+     const sub=todo.pop()
+     let entries
+     try{entries=fs.readdirSync(path.join(root,sub),{withFileTypes:true})}catch{continue}
+     for(const e of entries){
+       const relative=path.join(sub,e.name)
+       if(e.isDirectory()&&!e.name.startsWith('.'))todo.push(relative)
+       else if(e.isFile()&&ext.test(e.name))files.push({name:e.name,relative})
+     }
+   }
+   index={root,files,expires:Date.now()+15000}
+   return files
+ }catch{return []}
+}
+function find(query,dir){
+ const useLinked=!dir
+ dir=dir||path.join(__dirname,'Music')
  const q=norm(query.replace(ext,''))
  if(query.trim()&&!q)return []
- if(!fs.existsSync(dir))return []
+
  const results=[]
- for(const f of fs.readdirSync(dir,{withFileTypes:true})){
-   if(!f.isFile()||!ext.test(f.name))continue
+ const local=fs.existsSync(dir)?fs.readdirSync(dir,{withFileTypes:true}).filter(f=>f.isFile()&&ext.test(f.name)):[]
+ for(const f of useLinked?local.concat(linked()):local){
    const name=f.name.replace(ext,''),key=norm(name)
    if(!q||q.split(' ').every(word=>key.includes(word))){
      const rank=f.name===query?-1:key===q?0:key.startsWith(q)?1:key.includes(q)?2:3
-     results.push({file:f.name,name,rank})
+     results.push({file:f.name,name,rank,relative:f.relative})
    }
  }
  return results.sort((a,b)=>a.rank-b.rank||a.name.localeCompare(b.name,'vi'))
@@ -23,24 +47,15 @@ async function suggest(i){
  return i.respond(matches.filter(x=>x.file.length<=100).slice(0,25).map(x=>({name:x.file,value:x.file})))
 }
 module.exports={find,suggest}
-async function fromLink(link){
- const url=new URL(link)
- const spotify=url.hostname==='open.spotify.com'
- const endpoint=spotify?'https://open.spotify.com/oembed':'https://www.youtube.com/oembed'
- if(spotify&&!/^\/(?:intl-[a-z]+\/)?track\//i.test(url.pathname))return null
- if(!spotify&&!/^(?:(?:www|m|music)\.)?(youtube\.com|youtu\.be)$/i.test(url.hostname))return null
- url.protocol='https:';url.hash=''
- for(const key of [...url.searchParams.keys()])if(key!=='v')url.searchParams.delete(key)
- const res=await fetch(endpoint+'?format=json&url='+encodeURIComponent(url.href),{signal:AbortSignal.timeout(5000),redirect:'error'})
- if(!res.ok)return null
- const title=(await res.json()).title?.trim()
- if(!title)return null
+
+function pick(title,artist){
  const clean=title.replace(/\s*[(\[](?:official|lyrics?|audio|video|mv|music video)[^\])]*[\])]/gi,'').trim()
- for(const part of [title,clean,...clean.split(/\s+[-–—|]\s+/).slice(1)]){
-   if(!norm(part))continue
+ const parts=clean.split(/\s+[-–—|]\s+/)
+ for(const part of [artist&&clean+' '+artist,clean,...parts.slice(1)]){
+   if(!part||!norm(part)||norm(part)===norm(artist||""))continue
    const hits=find(part)
-   if(hits.length===1||(hits.length>1&&hits[0].rank<hits[1].rank))return hits[0].file
+   if(hits.length===1||(hits.length>1&&hits[0].rank<hits[1].rank))return hits[0]
  }
- return null
 }
-module.exports.fromLink=fromLink
+module.exports.pick=pick
+

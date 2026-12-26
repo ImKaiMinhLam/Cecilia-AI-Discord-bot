@@ -74,10 +74,13 @@ def start():
     check()
 btn=ttk.Button(page,text="Kết nối Discord",command=start)
 btn.pack(pady=5)
-import tray
+import tray,music_folder
 tools=ttk.Frame(page);tools.pack(pady=4)
 ttk.Button(tools,text='Thêm bài hát',command=lambda:tray.add_songs(root)).pack(side='left',padx=4)
 ttk.Button(tools,text='Thư mục nhạc',command=tray.library).pack(side='left',padx=4)
+folders=ttk.Frame(page);folders.pack(pady=4)
+ttk.Button(folders,text='Liên kết thư viện',command=lambda:music_folder.select(root)).pack(side='left',padx=4)
+ttk.Button(folders,text='Ngắt liên kết',command=lambda:music_folder.unlink(root)).pack(side='left',padx=4)
 label('Dùng /play bai: tên bài hoặc nhắn “phát bài …” trong DM.')
 if __name__=='__main__':label('Bấm X để chạy nền. Nhấp phải biểu tượng Cecilia để thoát.')
 

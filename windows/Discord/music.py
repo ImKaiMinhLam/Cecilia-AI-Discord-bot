@@ -1,4 +1,4 @@
-﻿import sys,io,json,av
+﻿import sys,io,json,av,os
 from pathlib import Path
 from media import read
 def play(job):
@@ -6,8 +6,13 @@ def play(job):
         data=read(job['url'],audio=True)
     else:
         folder=Path('Music').resolve()
-        path=(folder/job['file']).resolve()
-        if path.parent!=folder or not path.is_file() or path.stat().st_size>33554432:raise ValueError()
+        if job.get('relative'):
+            cfg=Path(os.environ['APPDATA'])/'CeciliaMyDay'/'music-folder.json'
+            folder=Path(json.loads(cfg.read_text('utf8'))).resolve(strict=True)
+            path=(folder/job['relative']).resolve(strict=True)
+        else:
+            path=(folder/job['file']).resolve(strict=True)
+        if not path.is_relative_to(folder) or path.name!=job['file'] or path.suffix.lower() not in {'.mp3','.ogg','.opus','.wav','.m4a','.flac'} or not path.is_file() or path.stat().st_size>33554432:raise ValueError()
         data=path.read_bytes()
     if data.startswith(b'RIFF'):fmt='wav'
     elif data.startswith(b'OggS'):fmt='ogg'
