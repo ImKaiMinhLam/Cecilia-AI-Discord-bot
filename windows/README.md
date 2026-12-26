@@ -33,3 +33,8 @@ Chủ bot vào Discord → Thêm bài hát để chép tệp được phép phá
 Chạy Lien-ket-nhac.cmd hoặc chọn Liên kết thư viện trong tab Discord. Chỉ chọn thư mục chứa nhạc được phép phát. Các thư mục con cũng được tìm theo tên tệp. Thư mục đồng bộ cần cho phép Windows đọc tệp trên máy. Chỉ ID chủ bot có quyền chọn nhạc từ thư viện.
 
 Khi không có tệp khớp, Cecilia gửi tên bài đến danh mục Apple để tra thông tin. Với các liên kết được hỗ trợ, bot dùng tiêu đề từ oEmbed, thông tin bài hoặc tên trong URL để đối chiếu thư viện. Nếu không có bản phát, các nút mở nền tảng nghe nhạc trên thiết bị người dùng. Bot không lấy luồng nhạc từ trang nghe nhạc. Tìm kiếm trực tuyến cần có mạng.
+
+## Tìm nhạc trên nhiều nền tảng
+Dùng `/timnhac tu_khoa: tên bài hoặc URL` hoặc nhắn riêng “tìm bài hát …” khi chưa vào kênh thoại. Cecilia tìm tên bài trên Apple Music và Deezer, trả tối đa bốn kết quả cùng các nút nghe hoặc tìm trên mười nền tảng. Nút tìm kiếm mở trang tra cứu, có thể chưa khớp bản thu bạn muốn. Với đường dẫn khác, Cecilia thử lấy tên bài và nghệ sĩ từ thông tin công khai của trang nhạc. Các trang ẩn thông tin, yêu cầu đăng nhập hoặc chặn truy cập tự động có thể chỉ hiện link gốc.
+
+Ô bai của /play nhận tên hoặc đường dẫn. Tên bài hoặc thông tin lấy từ trang có thể được gửi đến hai dịch vụ tra cứu. Bot chỉ phát trong voice từ thư viện được liên kết hoặc tệp âm thanh bạn cung cấp và có quyền phát. Không tải luồng phát của các trang nghe nhạc.

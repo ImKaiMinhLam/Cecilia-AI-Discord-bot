@@ -1,4 +1,4 @@
-﻿const V=require('@discordjs/voice')
+const V=require('@discordjs/voice')
 const {spawn}=require('node:child_process')
 const songs=require('./songs'),catalog=require('./catalog')
 const ext=/\.(mp3|wav|flac|ogg|opus|m4a)$/i
@@ -54,6 +54,8 @@ function button(m,url,label,content){
 async function handle(m,q,client,get,join,stop){
  const t=q.trim().replace(/[.!?]+$/,'')
  const answer=async text=>{await m.reply(text);return true}
+ const search=t.match(/^(?:cecilia[, ]+)?(?:tìm|tim|kiếm)(?: giúp (?:mình|anh|ma ma))? (?:bài hát|bài|nhạc)\s+(.+)$/iu)
+ if(search){await m.reply(await catalog.discover(search[1]));return true}
  const invite=/^(?:mời|invite|rủ|gửi (?:link|lời mời)|cho (?:mình|tớ) link mời)/iu.test(t)
  const target=t.match(/<@!?(\d+)>/)
  if(invite&&!target&&(/bot|cecilia|server|máy chủ/i.test(t)||/^invite$/i.test(t))){
@@ -78,11 +80,11 @@ const extra=t.match(/^(queue|hàng đợi|danh sách nhạc|skip|bỏ qua|qua b�
      let u
      try{u=new URL(link)}catch{return answer('Đường dẫn chưa hợp lệ.')}
      if(u.username||u.password)return answer('Hãy dùng đường dẫn không chứa thông tin đăng nhập.')
-     if(catalog.domains.test(u.hostname)){
-       const meta=await catalog.describe(u).catch(()=>null)
+     const meta=await catalog.lookup(u)
+     if(!meta.direct){
        const hit=owner&&meta?.title&&songs.pick(meta.title,meta.artist)
        if(!hit){
-         await m.reply(catalog.choices(meta?.title,link))
+         await m.reply(await catalog.byTitle(meta,link))
          return true
        }
        job={file:hit.file,relative:hit.relative}

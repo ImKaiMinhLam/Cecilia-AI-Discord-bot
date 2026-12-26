@@ -19,7 +19,8 @@ const defs=[
  old(task(cmd('done','Đánh dấu hoàn thành'))),
  cmd('join','Vào kênh để phát nhạc, không nghe hoặc nói'),
  cmd('leave','Rời kênh thoại'),
- str(str(cmd('play','Phát file, link âm thanh hoặc bài trong thư mục Music'),'link','Link âm thanh hoặc trang nghe nhạc',false,1800),'bai','Tên bài trên máy của chủ bot').addAttachmentOption(o=>o.setName('file').setDescription('MP3, WAV, OGG, M4A hoặc FLAC')),
+ str(cmd('timnhac','Tìm nhạc trên nhiều nền tảng, không cần vào voice'),'tu_khoa','Tên bài, nghệ sĩ hoặc link bài hát',true,1800),
+ str(str(cmd('play','Tìm bằng tên hoặc link và phát bản có trong thư viện'),'bai','Nhập tên bài, nghệ sĩ hoặc dán link',false,1800),'link','Liên kết bài hát hoặc âm thanh',false,1800).addAttachmentOption(o=>o.setName('file').setDescription('MP3, WAV, OGG, M4A hoặc FLAC')),
  cmd('queue','Xem bài đang phát, hàng đợi, chế độ lặp và hẹn giờ'),
  cmd('skip','Bỏ qua bài đang phát'),
  cmd('clear','Xóa hàng đợi và giữ bài đang phát'),
@@ -86,6 +87,7 @@ async function handle(i,client,get,join,stop){
    if(text)await reply(text)
  }
  try{
+   if(name==='timnhac')return await reply(await require('./catalog').discover(opts.getString('tu_khoa',true)))
    if(name==='chat')return await send(await chat(i,priv))
    if(name==='ask'){const answer=await ask(opts.getString('cau_hoi',true),i.inGuild()?'guild':'dm',i.user.id);require('./vtube').signal(answer);await send(answer);return}
    if(['calendar','edit','remind','done','add'].includes(name)){
@@ -111,7 +113,6 @@ async function handle(i,client,get,join,stop){
       if([file,link,title].filter(Boolean).length>1)return await reply('Chọn một nguồn nhạc mỗi lần nhé.')
       if(file&&!/\.(mp3|wav|ogg|opus|m4a|flac)$/i.test(file.name))return await reply('Định dạng file chưa được hỗ trợ.')
       if(file)m.attachments.set(file.id,file)
-      if(link&&!/^https?:\/\//i.test(link))return await reply('Link cần bắt đầu bằng https:// hoặc http://.')
       q='play '+(link||title||'')
    }
    await calls.handle(m,q,client,get,join,stop)

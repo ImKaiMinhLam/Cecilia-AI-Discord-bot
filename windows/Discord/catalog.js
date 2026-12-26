@@ -3,6 +3,11 @@ const platforms=[
  ['Spotify','https://open.spotify.com/search/'],
  ['Apple Music','https://music.apple.com/vn/search?term='],
  ['SoundCloud','https://soundcloud.com/search/sounds?q='],
+ ['Deezer','https://www.deezer.com/search/'],
+ ['TIDAL','https://listen.tidal.com/search?q='],
+ ['Bandcamp','https://bandcamp.com/search?item_type=t&q='],
+ ['Amazon Music','https://music.amazon.com/search/'],
+ ['NhacCuaTui','https://www.nhaccuatui.com/tim-kiem?q='],
  ['Zing MP3','https://zingmp3.vn/tim-kiem/tat-ca?q=']
 ]
 const domains=/(^|\.)(youtube\.com|youtu\.be|spotify\.com|spotify\.link|soundcloud\.com|music\.apple\.com|deezer\.com|zingmp3\.vn|nhaccuatui\.com|tidal\.com|bandcamp\.com|music\.amazon\.com)$/i
@@ -18,9 +23,60 @@ async function metadata(url){
  return data
 }
 async function search(name){
- const url='https://itunes.apple.com/search?country=VN&entity=song&limit=3&term='+encodeURIComponent(name.slice(0,160))
- const result=await metadata(url).catch(()=>null)
- return (result?.results||[]).filter(x=>x.trackName&&x.artistName).map(x=>({title:x.trackName,artist:x.artistName,url:x.trackViewUrl}))
+ const q=encodeURIComponent(name.trim().slice(0,150))
+ if(!q)return []
+ const [apple,deezer]=await Promise.all([
+   metadata('https://itunes.apple.com/search?country=VN&entity=song&limit=4&term='+q).catch(()=>null),
+   metadata('https://api.deezer.com/search/track?limit=4&q='+q).catch(()=>null)
+ ])
+ const results=new Map()
+ const a=apple?.results||[],d=deezer?.data||[]
+ function add(title,artist,source,url){
+   if(!title||!artist)return
+   const key=(title+' '+artist).normalize('NFC').toLowerCase()
+   const row=results.get(key)||{title,artist}
+   row[source]=url
+   results.set(key,row)
+ }
+ for(let i=0;i<4;i++){
+   add(a[i]?.trackName,a[i]?.artistName,'url',a[i]?.trackViewUrl)
+   add(d[i]?.title,d[i]?.artist?.name,'deezer',d[i]?.link)
+ }
+ return [...results.values()].slice(0,4)
+}
+function page(url){
+ return new Promise(resolve=>{
+   const p=require('node:child_process').spawn('.venv/Scripts/python.exe',['-X','utf8','media.py'],{windowsHide:true,timeout:10000})
+   let data=''
+   p.stdout.on('data',b=>{data+=b})
+   p.stderr.resume()
+   p.on('error',()=>resolve({}));p.stdin.on('error',()=>resolve({}))
+   p.on('close',()=>{try{resolve(JSON.parse(data))}catch{resolve({})}})
+   p.stdin.end(JSON.stringify({music_page:url}))
+ })
+}
+async function lookup(u){
+ if(u.username||u.password||!['https:','http:'].includes(u.protocol))return {}
+ if(domains.test(u.hostname)){
+   const info=await describe(u).catch(()=>null)
+   if(info?.title)return info
+ }
+ return page(u.href)
+}
+async function discover(text){
+ const input=text.trim()
+ if(!input)return {content:'Nhập tên bài, nghệ sĩ hoặc liên kết nhé.'}
+ if(!/^https?:\/\//i.test(input))return choices(input,null,await search(input))
+ let u
+ try{u=new URL(input)}catch{return {content:'Link chưa hợp lệ.'}}
+ if(u.username||u.password)return {content:'Hãy dùng link không chứa thông tin đăng nhập.'}
+ const info=await lookup(u)
+ if(info.direct)return {content:'Đây là link tệp âm thanh. Dùng /play với tệp bạn có quyền phát.'}
+ return byTitle(info,u.href)
+}
+async function byTitle(info,link){
+ const query=[info?.title,info?.artist].filter(Boolean).join(' ')
+ return choices(query,link,query?await search(query):[])
 }
 async function describe(u){
  const host=u.hostname
@@ -59,19 +115,21 @@ function choices(name,original,results=[]){
  const query=encodeURIComponent((name||'').slice(0,150))
  const buttons=[]
  function add(label,url){
-   if(url&&url.length<=512&&buttons.length<5)buttons.push({type:2,style:5,label,url})
+   if(url&&url.length<=512&&buttons.length<15)buttons.push({type:2,style:5,label,url})
  }
  if(original)add('Mở bản gốc',original)
  const top=results[0]
  if(top?.url?.startsWith('https://music.apple.com/'))add('Nghe trên Apple Music',top.url)
+ if(top?.deezer?.startsWith('https://www.deezer.com/'))add('Nghe trên Deezer',top.deezer)
  if(query)for(const [label,base] of platforms){
    if(top?.url?.startsWith('https://music.apple.com/')&&label==='Apple Music')continue
+   if(top?.deezer?.startsWith('https://www.deezer.com/')&&label==='Deezer')continue
    add(label,base+query)
  }
  const lines=results.map(x=>('• '+x.title+' — '+x.artist).slice(0,160))
  const content=[lines.length?'Kết quả tìm kiếm':name?'🎵 '+name.slice(0,180):'Liên kết nhạc',...lines,
   'Các nút bên dưới mở ứng dụng nghe nhạc. Để phát trong voice, gửi tệp bằng /play file hoặc liên kết thư viện trong Cecilia.'].join('\n')
- return {content,allowedMentions:{parse:[]},components:buttons.length?[{type:1,components:buttons}]:[]}
+ return {content,allowedMentions:{parse:[]},components:[0,5,10].filter(i=>i<buttons.length).map(i=>({type:1,components:buttons.slice(i,i+5)}))}
 }
-module.exports={domains,search,describe,choices}
+module.exports={domains,search,describe,choices,discover,lookup,byTitle}
 
