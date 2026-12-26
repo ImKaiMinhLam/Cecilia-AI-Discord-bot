@@ -1,6 +1,6 @@
 ﻿const V=require('@discordjs/voice')
 const {spawn}=require('node:child_process')
-const fs=require('node:fs')
+const songs=require('./songs')
 const ext=/\.(mp3|wav|flac|ogg|opus|m4a)$/i
 const cooldown=new Map()
 function channel(m,client){
@@ -8,29 +8,42 @@ function channel(m,client){
  const found=[...client.guilds.cache.values()].map(g=>g.voiceStates.cache.get(m.author.id)?.channel).filter(Boolean)
  return found.length===1?found[0]:null
 }
-function endMusic(s){
- if(!s?.music)return
- const old=s.music;s.music=null
- old.kill();s.player.stop(true)
+const {Playlist,labels}=require('./playlist')
+function endMusic(s){s?.list?.stop()}
+function halt(s){
+ const p=s.music
+ if(!p)return
+ s.music=null
+ if(p.idle)s.player.off(V.AudioPlayerStatus.Idle,p.idle)
+ p.kill();s.player.stop(true)
 }
 function startMusic(s,job,m){
- endMusic(s)
+ if(!s.list)s.list=new Playlist((track,finish)=>stream(s,track,finish),()=>halt(s))
+ const first=!s.list.current
+ const status=s.list.add(job)
+ if(first&&s.music)s.music.notify=t=>m.reply(t).catch(()=>{})
+ return m.reply(status)
+}
+function stream(s,job,finish){
  const p=spawn('.venv/Scripts/python.exe',['-X','utf8','music.py'],{windowsHide:true,timeout:1300000})
  s.music=p
- const notify=t=>m.reply(t).catch(()=>{})
- const failed=()=>{if(s.music===p){endMusic(s);notify('Không đọc được bài này. Gửi file MP3, WAV, OGG, FLAC, M4A hoặc link âm thanh trực tiếp tối đa 32 MB nhé.')}}
+ let started=false
+ const failed=()=>{
+   if(s.music!==p)return
+   p.notify?.('Không đọc được bài này. Kiểm tra định dạng và giới hạn 32 MB.')
+   finish(false)
+ }
  p.on('error',failed);p.stdin.on('error',failed);p.stderr.resume()
  p.on('close',code=>{if(code!==0||!started)failed()})
- let started=false
  p.stdout.once('readable',()=>{
    if(s.music!==p||!p.stdout.readableLength)return failed()
    try{
      const track=V.createAudioResource(p.stdout,{inputType:V.StreamType.Raw,inlineVolume:true})
      track.volume.setVolume(0.45)
      started=true
+     p.idle=()=>finish(p.exitCode===null||p.exitCode===0)
+     s.player.once(V.AudioPlayerStatus.Idle,p.idle)
      s.player.play(track)
-     s.player.once(V.AudioPlayerStatus.Idle,()=>{if(s.music===p){s.music=null;p.kill()}})
-     notify('🎵 Đang phát '+(job.file||job.label||'nhạc trong kênh thoại')+'. Nhắn “dừng nhạc” để tắt.')
    }catch{failed()}
  })
  p.stdin.end(JSON.stringify(job))
@@ -55,13 +68,18 @@ async function handle(m,q,client,get,join,stop){
  const enter=/^(?:voice|join|join call|(?:vào|tham gia|join|kết nối)(?: kênh)? (?:voice|call|thoại|cuộc gọi))(?:\s+(?:đi|nha|nhé|với|mình|tớ|giúp|tui|được không))*$/iu.test(t)
  const leave=/^(?:leave|rời (?:kênh|call|voice|cuộc gọi)|thoát (?:call|voice)|ngắt kết nối)(?: đi| nhé| nha)?$/iu.test(t)
  const control=t.match(/^(dừng nhạc|tắt nhạc|stop|tạm dừng|pause|phát tiếp|tiếp tục nhạc|resume)(?: nhạc)?(?: đi| nhé| nha)?$/iu)
- if(!music&&!enter&&!leave&&!control&&!(invite&&target))return false
+const extra=t.match(/^(queue|hàng đợi|danh sách nhạc|skip|bỏ qua|qua bài|bài tiếp|clear|xóa hàng đợi|loop|lặp|timer|hẹn giờ tắt nhạc|tắt nhạc sau|hủy hẹn giờ nhạc)(?:\s+(.+))?$/iu)
+ if(!extra&&!music&&!enter&&!leave&&!control&&!(invite&&target))return false
+ let linkedFile
  if(music&&link){
    let u
    try{u=new URL(link)}catch{return answer('Đường dẫn chưa hợp lệ.')}
    if(/(^|\.)(youtube\.com|youtu\.be|spotify\.com)$/i.test(u.hostname)&&!u.username&&!u.password){
-     await button(m,u.href,'Mở bài nhạc','Link này mở trên YouTube hoặc Spotify. Để phát trong voice, gửi file hoặc link âm thanh trực tiếp nhé.')
-     return true
+     if(m.author.id===process.env.DISCORD_OWNER_ID)linkedFile=await songs.fromLink(link).catch(()=>null)
+     if(!linkedFile){
+       await button(m,u.href,'Mở bài nhạc','Không tìm được bản khớp trong thư viện. Thêm file vào Cecilia → Discord → Thêm bài hát, rồi dùng /play bai: tên bài.')
+       return true
+     }
    }
  }
  const ch=channel(m,client)
@@ -81,6 +99,22 @@ async function handle(m,q,client,get,join,stop){
  let s=get()
  if(s&&(s.uid!==m.author.id||s.ch.id!==ch.id))return answer('Mình đang ở phiên thoại khác. Chỉ người gọi mình mới điều khiển phiên này.')
  if(leave){if(s)stop(s);return answer(s?'Mình đã rời kênh.':'Mình chưa vào kênh.')}
+ if(extra){
+   const list=s?.list,cmd=extra[1].toLowerCase(),arg=(extra[2]||'').toLowerCase()
+   if(!list?.current)return answer('Hàng đợi trống. Dùng /play để thêm bài.')
+   if(['queue','hàng đợi','danh sách nhạc'].includes(cmd))return answer(list.summary())
+   if(['clear','xóa hàng đợi'].includes(cmd)){list.queue=[];return answer('Đã xóa các bài chờ, giữ bài đang phát.')}
+   if(['skip','bỏ qua','qua bài','bài tiếp'].includes(cmd)){list.next();return answer(list.summary())}
+   if(['loop','lặp'].includes(cmd)){
+     const mode=/^(all|tất cả|danh sách|hàng đợi)$/.test(arg)?'all':/^(off|tắt|0)$/.test(arg)?'off':/^(one|1|một bài|bài này|bài|)$/.test(arg)?'one':null
+     if(!mode)return answer('Chọn lặp một bài, cả hàng đợi hoặc tắt.')
+     list.mode=mode;return answer('Chế độ lặp: '+labels[mode])
+   }
+   const value=cmd==='hủy hẹn giờ nhạc'?'0':arg.match(/^(\d{1,3})\s*(?:phút|p)?$/)?.[1]
+   if(value==null||Number(value)>720)return answer('Nhập từ 1 đến 720 phút hoặc 0 để hủy.')
+   list.timer(Number(value))
+   return answer(Number(value)?'Sẽ dừng nhạc và xóa hàng đợi sau '+value+' phút.':'Đã hủy hẹn giờ nhạc.')
+ }
  if(control){
    if(!s?.music)return answer('Mình chưa phát nhạc.')
    if(/^(tạm|pause)/i.test(t)){s.player.pause();return answer('Đã tạm dừng ⏸️')}
@@ -89,17 +123,22 @@ async function handle(m,q,client,get,join,stop){
  }
  if(enter){if(s)return answer('Mình đang ở trong kênh với bạn rồi.');await join(m,ch);return true}
  let job
- if(file||link)job={url:file?.url||link,label:file?.name}
+ if(linkedFile)job={file:linkedFile}
+ else if(file||link)job={url:file?.url||link,label:file?.name}
  else{
    if(m.author.id!==process.env.DISCORD_OWNER_ID)return answer('Bạn gửi kèm file hoặc link âm thanh nhé.')
-   const files=fs.readdirSync('Music',{withFileTypes:true}).filter(f=>f.isFile()&&ext.test(f.name)).map(f=>f.name)
-   const name=play[1].replace(/^(?:đi|nhé|nha)$/i,'').toLowerCase()
-   const match=files.find(f=>f.toLowerCase().includes(name))
-   if(!match)return answer('Chưa thấy bài này trong thư mục Music. Bạn có thể gửi file kèm tin “phát nhạc”.')
-   job={file:match}
+   const name=play[1].trim()
+   if(!name)return answer('Nhập tên bài sau /play bai: hoặc nhắn “phát bài …” nhé.')
+   let matches=songs.find(name)
+   if(!matches.length)matches=songs.find(name.replace(/ (?:đi|nhé|nha)$/iu,''))
+   if(!matches.length)return answer('Chưa thấy bài này. Vào Cecilia → Discord → Thêm bài hát để nhập nhạc từ máy.')
+   if(matches.length>1&&matches[0].rank===matches[1].rank){
+     return answer('Có nhiều bài phù hợp. Chọn trong /play bai: hoặc nhập tên đầy đủ nhé.\n'+matches.slice(0,5).map(x=>'• '+x.file).join('\n'))
+   }
+   job={file:matches[0].file}
  }
  if(!s){await join(m,ch);s=get()}
- if(s&&s.uid===m.author.id&&s.ch.id===ch.id&&s.conn.state.status===V.VoiceConnectionStatus.Ready)startMusic(s,job,m)
+ if(s&&s.uid===m.author.id&&s.ch.id===ch.id&&s.conn.state.status===V.VoiceConnectionStatus.Ready)await startMusic(s,job,m)
  return true
 }
 module.exports={handle,endMusic,startMusic}

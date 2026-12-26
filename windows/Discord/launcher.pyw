@@ -11,7 +11,7 @@ page=viewport(root,490,root["bg"])
 root.option_add("*Font","{Segoe UI} 11")
 def label(t):
     tk.Label(page,text=t).pack(pady=5)
-tk.Label(page,text="Cecilia • /chat • 14 lệnh",font=("Segoe UI",19,"bold"),fg="#582697").pack(pady=10)
+tk.Label(page,text="Cecilia • Nhạc và trò chuyện",font=("Segoe UI",19,"bold"),fg="#582697").pack(pady=10)
 label("Dán Bot Token tại đây. Token chỉ dùng cho phiên này.")
 entry=ttk.Entry(page,show="●",width=48)
 entry.pack(pady=6)
@@ -74,6 +74,13 @@ def start():
     check()
 btn=ttk.Button(page,text="Kết nối Discord",command=start)
 btn.pack(pady=5)
+import tray
+tools=ttk.Frame(page);tools.pack(pady=4)
+ttk.Button(tools,text='Thêm bài hát',command=lambda:tray.add_songs(root)).pack(side='left',padx=4)
+ttk.Button(tools,text='Thư mục nhạc',command=tray.library).pack(side='left',padx=4)
+label('Dùng /play bai: tên bài hoặc nhắn “phát bài …” trong DM.')
+if __name__=='__main__':label('Bấm X để chạy nền. Nhấp phải biểu tượng Cecilia để thoát.')
+
 ttk.Button(page,text="Điều khiển VTube Studio",command=lambda:root.navigate('VTuber') if hasattr(root,'navigate') else os.startfile('Cecilia-VTube.cmd')).pack(pady=3)
 def update_commands():
     if not proc or proc.poll()!=None:
@@ -93,8 +100,10 @@ def install_user():
     else:webbrowser.open('https://discord.com/oauth2/authorize?client_id='+app_id.get()+'&integration_type=1&scope=applications.commands')
 ttk.Button(page,text="Cài lệnh cho tài khoản Discord",command=install_user).pack(pady=4)
 ttk.Button(page,text="Mở Discord Developer Portal",command=lambda:webbrowser.open("https://discord.com/developers/applications")).pack()
-label("/ask  •  /add calendar  •  /calendar  •  /join  •  /play  •  /invite")
+label("/ask  •  /add calendar  •  /calendar  •  /play  •  /queue  •  /loop  •  /timer")
 root.protocol("WM_DELETE_WINDOW",lambda:(stop(),root.destroy()))
+if __name__=='__main__':
+    tray_controls=tray.install(root,tray.claim(),lambda:(stop(),root.destroy()))
 entry.bind("<Return>",lambda event: owner.focus())
 owner.bind("<Return>",lambda event: start() if not proc else None)
 entry.focus()

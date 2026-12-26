@@ -16,3 +16,15 @@ Sau khi chạy Setup.cmd, đặt bản thu riêng của bạn ở cạnh Cecilia
 
 ## Trò chuyện trên Discord
 Dùng /chat với tin_nhan để trò chuyện, chọn rieng nếu muốn ẩn phản hồi trong máy chủ. Bot giữ tối đa bốn lượt gần nhất trong bộ nhớ theo người, kênh và chế độ riêng tư. Sau 15 phút không trò chuyện, lượt tiếp theo bắt đầu ngữ cảnh mới. /ask dành cho câu hỏi riêng lẻ. Tin nhắn riêng thông thường vẫn hoạt động. Bot không nghe hoặc nói trong kênh thoại. Các lệnh nhạc riêng vẫn có thể phát âm thanh.
+
+## Chạy nền và phát nhạc
+Bấm X để ẩn Cecilia xuống khay hệ thống Windows. Mở lại bằng biểu tượng chữ C hoặc Cecilia-Studio.cmd. Nhấp phải và chọn **Thoát hẳn Cecilia** để kết thúc. Nếu mic đang bật, ẩn cửa sổ vẫn giữ mic hoạt động. Không lưu token qua lần thoát hẳn.
+
+Chủ bot vào Discord → Thêm bài hát để chép tệp được phép phát vào Music (tối đa 32 MB mỗi tệp, tối đa 20 phút phát). Vào kênh thoại rồi dùng /play với tùy chọn bai. Có thể nhập một phần tên không dấu hoặc nhắn “phát bài …”. Với liên kết YouTube và Spotify, bot thử tra tiêu đề qua oEmbed và tìm tệp phù hợp trong Music. Nếu không khớp, bot đưa nút mở liên kết.
+
+- /play xếp bài mới vào cuối danh sách khi đang phát. Giới hạn 50 bài chờ.
+- /queue hiện bài đang phát, 12 bài chờ đầu tiên, chế độ lặp và thời gian dừng.
+- /skip chuyển bài. /clear xóa phần chờ.
+- /loop chọn một bài, cả hàng đợi hoặc tắt.
+- /timer phut:30 dừng nhạc và xóa hàng đợi sau 30 phút. Nhập 0 để hủy. Hẹn giờ vẫn chạy khi tạm dừng.
+- /stop dừng nhạc, bỏ lặp, hủy hẹn giờ và xóa hàng đợi. /leave rời kênh.

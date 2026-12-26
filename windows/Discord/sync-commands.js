@@ -4,7 +4,7 @@ function shape(c,root=false){
  const result={name:c.name,type:c.type??1,description:c.description,options:(c.options||[]).map(o=>shape(o))}
  if(root){result.contexts=[...(c.contexts||[])].sort();result.installs=[...(c.integration_types||[0])].sort()}
  else{
-   result.required=!!c.required
+   result.autocomplete=!!c.autocomplete;result.required=!!c.required
    for(const field of ['min_length','max_length','min_value','max_value'])if(c[field]!=null)result[field]=c[field]
  }
  return JSON.stringify(result)

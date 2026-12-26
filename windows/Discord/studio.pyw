@@ -9,6 +9,9 @@ from app import App,frame,btn,label,BG,P,A,M,FG,BOX,GREEN
 import preferences as pref
 from media import prepare
 import vision
+if __name__=='__main__':
+    import tray
+    tray_event=tray.claim()
 root=tk.Tk();root.title('Cecilia Studio');root.geometry('1220x835');root.minsize(1000,660);root.configure(bg=BG)
 root.option_add('*Font','{Segoe UI} 10')
 tabs=frame(root,BG);tabs.pack(fill='x',padx=20,pady=(12,8))
@@ -184,10 +187,13 @@ btn(actions,'Lưu thay đổi',save,True).pack(side='left',padx=12)
 notice.pack(anchor='w',padx=22)
 reset();show('Trò chuyện')
 if __name__=='__main__':
+    tray_icon,background,quit_all=tray.install(root,tray_event,shutdown)
+    btn(tabs,'Chạy nền',background).pack(side='right')
     def mic_state():
         service=services.get('Rảnh tay')
         proc=service and service['start'].__globals__['proc']
         root.title('Cecilia Studio'+('   •   Mic bật' if proc and proc.poll() is None else ''))
+        tray_icon.title=root.title()
         root.after(800,mic_state)
     mic_state()
     if '--avatar' in sys.argv:show('VTuber')

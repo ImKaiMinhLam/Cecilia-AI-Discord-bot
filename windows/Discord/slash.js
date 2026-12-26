@@ -20,9 +20,17 @@ const defs=[
  cmd('join','Vào kênh để phát nhạc, không nghe hoặc nói'),
  cmd('leave','Rời kênh thoại'),
  str(str(cmd('play','Phát file, link âm thanh hoặc bài trong thư mục Music'),'link','Link âm thanh hoặc trang nghe nhạc',false,1800),'bai','Tên bài trên máy của chủ bot').addAttachmentOption(o=>o.setName('file').setDescription('MP3, WAV, OGG, M4A hoặc FLAC')),
+ cmd('queue','Xem bài đang phát, hàng đợi, chế độ lặp và hẹn giờ'),
+ cmd('skip','Bỏ qua bài đang phát'),
+ cmd('clear','Xóa hàng đợi và giữ bài đang phát'),
+ cmd('loop','Chế độ lặp nhạc').addStringOption(o=>o.setName('che_do').setDescription('Chọn chế độ').setRequired(true).addChoices({name:'Một bài',value:'one'},{name:'Cả hàng đợi',value:'all'},{name:'Tắt',value:'off'})),
+ num(cmd('timer','Hẹn giờ dừng nhạc'),'phut','Số phút từ 1 đến 720, nhập 0 để hủy',0,720,true),
  cmd('pause','Tạm dừng nhạc'),cmd('resume','Phát tiếp'),cmd('stop','Dừng nhạc'),
  cmd('invite','Mời Cecilia hoặc bạn bè').addSubcommand(b=>b.setName('bot').setDescription('Lấy link mời Cecilia vào server')).addSubcommand(b=>b.setName('friend').setDescription('Mời một người trong server vào kênh thoại').addUserOption(o=>o.setName('ban').setDescription('Người nhận DM mời').setRequired(true)))
-].map(d=>d.toJSON())
+].map(d=>{
+ if(d.name==='play')d.options.find(o=>o.name==='bai').setAutocomplete(true)
+ return d.toJSON()
+})
 async function ask(question,channel="dm",userId){
  const r=await fetch('http://127.0.0.1:11434/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(180000),body:JSON.stringify({
  model:'qwen3.5:4b',think:false,stream:false,options:{num_ctx:8192,num_predict:1400,temperature:0.25},
@@ -55,6 +63,7 @@ async function register(client){
  catch(e){report('Không xác minh được danh sách lệnh • '+(e.code||e.status||'network'))}
 }
 async function handle(i,client,get,join,stop){
+ if(i.isAutocomplete?.())return require('./songs').suggest(i)
  if(!i.isChatInputCommand()||!defs.some(d=>d.name===i.commandName))return
  const name=i.commandName,opts=i.options
  const priv=!['ask','chat'].includes(name)||!!opts.getBoolean('rieng')
@@ -86,6 +95,8 @@ async function handle(i,client,get,join,stop){
    }
    const m={author:i.user,guild:i.guild,member:i.member,channel:i.channel,reply,attachments:new Collection(),mentions:{members:new Collection()}}
    let q=name
+   if(name==='timer')q+=' '+opts.getInteger('phut',true)
+   if(name==='loop')q+=' '+opts.getString('che_do',true)
    if(name==='invite'){
       if(opts.getSubcommand()==='bot')q='invite bot'
       else{
