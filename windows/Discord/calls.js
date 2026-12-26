@@ -1,5 +1,6 @@
 const V=require('@discordjs/voice')
 const {spawn}=require('node:child_process')
+const online=require('./open_music')
 const songs=require('./songs'),catalog=require('./catalog')
 const ext=/\.(mp3|wav|flac|ogg|opus|m4a)$/i
 const cooldown=new Map()
@@ -30,7 +31,7 @@ function stream(s,job,finish){
  let started=false
  const failed=()=>{
    if(s.music!==p)return
-   p.notify?.('Không đọc được bài này. Kiểm tra định dạng và giới hạn 32 MB.')
+   p.notify?.(job.openId!=null?'Không mở được luồng Wikimedia. Thử lại hoặc chọn bản khác nhé.':'Không đọc được bài này. Kiểm tra định dạng và giới hạn 32 MB.')
    finish(false)
  }
  p.on('error',failed);p.stdin.on('error',failed);p.stderr.resume()
@@ -114,7 +115,7 @@ const extra=t.match(/^(queue|hàng đợi|danh sách nhạc|skip|bỏ qua|qua b�
  if(enter){if(s)return answer('Mình đang ở trong kênh với bạn rồi.');await join(m,ch);return true}
  const owner=m.author.id===process.env.DISCORD_OWNER_ID
  const uploads=require('./uploads')
- const missing='Chưa có bản phát được trong thư viện. Gửi tệp bằng /play file một lần để phát lại theo tên trong phiên này.'
+ const missing='Chưa tìm thấy bản được phép phát. Thử gõ Moonlight Sonata, Ave Maria hoặc Nocturne trong /play.'
  let job
  if(file){
    if(file.size>33554432)return answer('Tệp vượt quá 32 MB.')
@@ -128,7 +129,7 @@ const extra=t.match(/^(queue|hàng đợi|danh sách nhạc|skip|bỏ qua|qua b�
    if(meta.direct)job={url:link,label:u.hostname}
    else if(meta.title){
      const hit=owner&&songs.pick(meta.title,meta.artist)
-     job=hit?{file:hit.file,relative:hit.relative}:uploads.find(m.author.id,meta.title)
+     job=hit?{file:hit.file,relative:hit.relative}:uploads.find(m.author.id,meta.title)||online.pick(meta.title)
    }
  }else{
    const name=play?.[1].trim()
@@ -138,7 +139,7 @@ const extra=t.match(/^(queue|hàng đợi|danh sách nhạc|skip|bỏ qua|qua b�
      const local=owner&&songs.find(term)[0]
      const recent=uploads.find(m.author.id,term)
      if(local&&(!recent||local.rank<=0))job={file:local.file,relative:local.relative}
-     else job=recent
+     else job=recent||online.pick(term)
      if(job)break
    }
  }

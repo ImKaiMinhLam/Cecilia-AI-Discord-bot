@@ -20,7 +20,7 @@ const defs=[
  cmd('join','Vào kênh để phát nhạc, không nghe hoặc nói'),
  cmd('leave','Rời kênh thoại'),
  str(cmd('timnhac','Tìm nhạc trên nhiều nền tảng, không cần vào voice'),'tu_khoa','Tên bài, nghệ sĩ hoặc link bài hát',true,1800),
- str(str(cmd('play','Tìm bằng tên hoặc link và phát bản có trong thư viện'),'bai','Nhập tên bài, nghệ sĩ hoặc dán link',false,1800),'link','Liên kết bài hát hoặc âm thanh',false,1800).addAttachmentOption(o=>o.setName('file').setDescription('MP3, WAV, OGG, M4A hoặc FLAC')),
+ str(str(cmd('play','Phát ngay trong voice từ kho nhạc trực tuyến hoặc thư viện'),'bai','Gõ tên bài, ví dụ Moonlight Sonata, hoặc dán link',false,1800),'link','Liên kết bài hát hoặc âm thanh',false,1800).addAttachmentOption(o=>o.setName('file').setDescription('MP3, WAV, OGG, M4A hoặc FLAC')),
  cmd('queue','Xem bài đang phát, hàng đợi, chế độ lặp và hẹn giờ'),
  cmd('skip','Bỏ qua bài đang phát'),
  cmd('clear','Xóa hàng đợi và giữ bài đang phát'),

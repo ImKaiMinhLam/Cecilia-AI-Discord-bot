@@ -43,3 +43,10 @@ Dùng `/timnhac tu_khoa: tên bài hoặc URL` hoặc nhắn riêng “tìm bài
 Vào kênh thoại và gõ /play với tên bài ở ô bai. Cecilia chọn bản khớp đầu tiên trong thư viện của chủ bot hoặc trong các tệp bạn đã gửi để phát. Nếu đang phát, bài mới được xếp vào hàng đợi. Khi không có bản phù hợp, /play chỉ báo bằng chữ. Nút mở dịch vụ nghe nhạc dành cho /timnhac.
 
 Với tệp đính kèm để phát, bot nhớ tạm tên và liên kết Discord theo từng người trong bộ nhớ tiến trình, tối đa một giờ hoặc đến khi URL hết hạn, tùy thời điểm nào đến trước. Khởi động lại sẽ xóa danh sách tạm. Nếu muốn dùng lâu dài, hãy liên kết thư viện của bạn.
+
+## Phát từ kho trực tuyến CC0
+Vào kênh thoại có Cecilia và nhập `/play bai: Moonlight Sonata`. Ô bai gợi ý các bản trực tuyến có dấu ♫. Thử Ave Maria, Nocturne, Goldberg Variations, Gymnopedie 1, hoặc Mùa xuân. Không cần tải tệp hay đăng ký khóa API.
+
+Danh mục gồm 126 bản thu nhạc cổ điển do Wikimedia Commons ghi nhận là CC0, bao gồm [Open Goldberg Variations](https://opengoldbergvariations.org/). Tên và liên kết nguồn được lưu trong Discord/open-music.json. Cecilia ưu tiên bản khớp từ thư viện của chủ bot và tệp đã gửi. Nếu chưa có, bot tra danh mục trực tuyến, đọc luồng HTTPS vào bộ nhớ rồi chuyển âm thanh vào kênh Discord. Bot không ghi tệp nhạc xuống ổ đĩa. Danh mục có giới hạn và một số URL có thể ngừng hoạt động.
+
+Kiểm thử từ thư mục Discord bằng `node test_online.cjs --live`. Lệnh dùng một phần luồng CC0 thật và kiểm tra bộ mã hóa, không gửi âm thanh lên Discord.

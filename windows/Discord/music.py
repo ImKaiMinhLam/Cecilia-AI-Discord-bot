@@ -1,7 +1,28 @@
 ﻿import sys,io,json,av,os
 from pathlib import Path
 from media import read
+def play_open(index):
+    # Only stream the pinned public-domain recordings. No arbitrary stream URLs.
+    import http.client, ssl, certifi
+    from urllib.parse import urlsplit
+    tracks=json.loads(Path(__file__).with_name('open-music.json').read_text('utf8'))
+    if type(index) is not int or not 0<=index<len(tracks):raise ValueError()
+    row=tracks[index]
+    url=urlsplit(row['url'])
+    if row['license']!='CC0' or url.scheme!='https' or url.netloc!='upload.wikimedia.org' or not url.path.startswith('/wikipedia/commons/'):raise ValueError()
+    fmt={'.ogg':'ogg','.oga':'ogg','.mp3':'mp3','.wav':'wav'}[Path(url.path).suffix]
+    ctx=ssl.create_default_context()
+    ctx.load_verify_locations(certifi.where())
+    c=http.client.HTTPSConnection(url.hostname,timeout=18,context=ctx)
+    try:
+        c.request('GET',url.path,headers={'User-Agent':'CeciliaStudio/1.0 (https://github.com/ImKaiMinhLam/Cecilia-AI-Discord-bot)'})
+        with c.getresponse() as stream:
+            if stream.status!=200:raise RuntimeError(stream.status)
+            decode(stream,fmt)
+    finally:c.close()
+
 def play(job):
+    if 'openId' in job:return play_open(job['openId'])
     if job.get('url'):
         data=read(job['url'],audio=True)
     else:
@@ -20,7 +41,10 @@ def play(job):
     elif data[4:8]==b'ftyp':fmt='mov'
     elif data.startswith(b'ID3') or data[:1]==b'\xff':fmt='mp3'
     else:raise ValueError()
-    with av.open(io.BytesIO(data),format=fmt,options={'protocol_whitelist':'none'}) as src:
+    decode(io.BytesIO(data),fmt)
+
+def decode(source,fmt):
+    with av.open(source,format=fmt,options={'protocol_whitelist':'none'}) as src:
         res=av.AudioResampler(format='s16',layout='stereo',rate=48000)
         samples=0
         for frame in src.decode(audio=0):

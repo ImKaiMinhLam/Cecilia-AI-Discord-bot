@@ -41,10 +41,19 @@ function find(query,dir){
  return results.sort((a,b)=>a.rank-b.rank||a.name.localeCompare(b.name,'vi'))
 }
 async function suggest(i){
- if(i.commandName!=='play'||i.user.id!==process.env.DISCORD_OWNER_ID)return i.respond([])
- let matches=[]
- try{matches=find(i.options.getFocused())}catch{}
- return i.respond(matches.filter(x=>x.file.length<=100).slice(0,25).map(x=>({name:x.file,value:x.file})))
+ if(i.commandName!=='play')return i.respond([])
+ const q=i.options.getFocused()
+ const remote=require('./open_music').search(q).filter(t=>t.title.length<=100)
+ let local=[]
+ if(i.user.id===process.env.DISCORD_OWNER_ID){
+   try{local=find(q).filter(x=>x.file.length<=100).slice(0,12)}catch{}
+ }
+ const options=local.map(x=>({name:x.file,value:x.file}))
+ for(const t of remote){
+   if(options.length>=25)break
+   options.push({name:('♫ '+t.title).slice(0,100),value:t.title})
+ }
+ return i.respond(options)
 }
 module.exports={find,suggest}
 
