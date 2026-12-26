@@ -61,5 +61,5 @@ Thử bằng lệnh /play với ô bai là “New Math by Tom Lehrer”. Chạy 
 ## Cú pháp nhạc từ bản Python
 - /play với ô bai nhận tên hoặc link. Sau khi kiểm tra nguồn phát có sẵn, Cecilia thử tìm thông tin bài hát trên SoundCloud nếu có SOUNDCLOUD_ACCESS_TOKEN trong môi trường chạy bot, rồi đến YouTube Music. Có thể dùng tiền tố sc: hoặc yt: để chọn dịch vụ tra cứu.
 - Với link Spotify, SoundCloud và YouTube, Cecilia dùng tên bài và nghệ sĩ để tìm bản khớp trong thư viện, tệp người dùng đã gửi hoặc kho công cộng. Bot không trích luồng âm thanh từ các dịch vụ này.
-- /clearqueue tương đương /clear. /stopmusic tương đương /stop. Không tìm thấy bài sẽ giữ nguyên hàng đợi, chế độ lặp và hẹn giờ.
+- /clear xóa hàng đợi. /stop dừng nhạc và hủy hẹn giờ. Không tìm thấy bài sẽ giữ nguyên hàng đợi, chế độ lặp và hẹn giờ.
 - Kiểm tra bằng node test_legacy.cjs. Thêm --live để thử tra thông tin MISERY HARDTEKK với kênh mô phỏng.

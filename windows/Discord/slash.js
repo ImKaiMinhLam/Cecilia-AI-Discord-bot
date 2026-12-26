@@ -21,8 +21,6 @@ const defs=[
  cmd('leave','Rời kênh thoại'),
  str(cmd('timnhac','Tìm nhạc trên nhiều nền tảng, không cần vào voice'),'tu_khoa','Tên bài, nghệ sĩ hoặc link bài hát',true,1800),
  str(str(cmd('play','Phát ngay trong voice từ kho nhạc trực tuyến hoặc thư viện'),'bai','Tên bài, link hoặc tìm theo nguồn với sc: và yt:',false,1800),'link','Liên kết bài hát hoặc âm thanh',false,1800).addAttachmentOption(o=>o.setName('file').setDescription('MP3, WAV, OGG, M4A hoặc FLAC')),
- cmd('clearqueue','Xóa các bài đang chờ, giữ bài đang phát'),
- cmd('stopmusic','Dừng nhạc, hủy hẹn giờ và xóa hàng đợi'),
  cmd('queue','Xem bài đang phát, hàng đợi, chế độ lặp và hẹn giờ'),
  cmd('skip','Bỏ qua bài đang phát'),
  cmd('clear','Xóa hàng đợi và giữ bài đang phát'),
@@ -98,7 +96,7 @@ async function handle(i,client,get,join,stop){
      return await send(result.reply||result.error)
    }
    const m={author:i.user,guild:i.guild,member:i.member,channel:i.channel,reply,attachments:new Collection(),mentions:{members:new Collection()}}
-   let q=({clearqueue:"clear",stopmusic:"stop"})[name]||name
+   let q=name
    if(name==='timer')q+=' '+opts.getInteger('phut',true)
    if(name==='loop')q+=' '+opts.getString('che_do',true)
    if(name==='invite'){

@@ -22,9 +22,15 @@ async function sync(rest,id,defs,report){
    try{await rest.post(route,{body:d})}
    catch(e){errors.push(d.name+' ('+(e.code||e.status||'network')+')')}
  }
+ const retired=c=>c.type===1&&['clearqueue','stopmusic'].includes(c.name)&&!defs.some(d=>d.name===c.name)
+ for(const old of existing.filter(retired)){
+   try{await rest.delete(Routes.applicationCommand(id,old.id))}
+   catch(e){errors.push(old.name+' ('+(e.code||e.status||'network')+')')}
+ }
  const after=await rest.get(route)
+ const stale=after.filter(retired).map(c=>'/'+c.name)
  const missing=defs.filter(d=>!after.some(c=>shape(c,true)===shape(d,true))).map(d=>'/'+d.name)
- const status=(defs.length-missing.length)+'/'+defs.length+(missing.length?' • Chưa khớp '+missing.join(', ')+' '+errors.join(', '):' • Discord đã xác nhận lệnh server và DM')
+ const status=(defs.length-missing.length)+'/'+defs.length+(missing.length?' • Chưa khớp '+missing.join(', ')+' '+errors.join(', '):' • Discord đã xác nhận lệnh server và DM')+(stale.length?' • Chưa xóa được '+stale.join(', '):'')
  report(status+(types.includes(1)?' • Có User Install':' • Dùng server chung'))
  return status
 }
