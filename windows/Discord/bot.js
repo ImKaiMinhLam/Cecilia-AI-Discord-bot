@@ -89,6 +89,7 @@ if(process.argv.includes('--test')){
 }else{
  const token=process.env.CECILIA_BOT_TOKEN
  delete process.env.CECILIA_BOT_TOKEN
+ if(process.env.CECILIA_PYTHON_VOICE==='1')require('./classic.cjs').start(token,client)
  client.login(token).catch(()=>{console.error('Khong dang nhap duoc. Kiem tra Bot Token va mang.');process.exit(1)})
 }
 

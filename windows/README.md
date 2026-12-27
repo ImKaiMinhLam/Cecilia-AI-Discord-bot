@@ -63,3 +63,11 @@ Thử bằng lệnh /play với ô bai là “New Math by Tom Lehrer”. Chạy 
 - Với link Spotify, SoundCloud và YouTube, Cecilia dùng tên bài và nghệ sĩ để tìm bản khớp trong thư viện, tệp người dùng đã gửi hoặc kho công cộng. Bot không trích luồng âm thanh từ các dịch vụ này.
 - /clear xóa hàng đợi. /stop dừng nhạc và hủy hẹn giờ. Không tìm thấy bài sẽ giữ nguyên hàng đợi, chế độ lặp và hẹn giờ.
 - Kiểm tra bằng node test_legacy.cjs. Thêm --live để thử tra thông tin MISERY HARDTEKK với kênh mô phỏng.
+
+## Voice Python trên Windows
+
+Sau khi chạy Setup.cmd, đóng phiên bot đang mở rồi chạy Discord/Cecilia-Python.cmd. Nhập Bot Token trong cửa sổ ứng dụng. Đợi dòng “Voice Python đã kết nối Discord”. Phiên này dùng Node.js cho lệnh, chat và MyDay, cùng một tiến trình Python riêng đăng nhập Discord để phát nhạc bằng Pycord. Python tự tắt nghe trong voice. Đóng hẳn ứng dụng từ khay hệ thống để dừng cả hai tiến trình.
+
+Vào kênh thoại mà bot có quyền Connect và Speak. Dùng /play với tên bài trong thư viện của chủ bot, tệp âm thanh, hoặc bản có sẵn trong kho nhạc mở. Tìm được tên bài trên dịch vụ nhạc chưa đảm bảo có âm thanh để phát. Dùng /queue, /skip, /clear, /pause, /resume, /stop hoặc /leave. /loop hỗ trợ một bài, cả hàng đợi hoặc tắt. /timer nhận 1–720 phút, đặt 0 để hủy. Khi hết giờ, bot dừng và xóa hàng đợi. Hàng đợi chỉ tồn tại trong phiên.
+
+Kiểm tra cục bộ trong Discord/ bằng `.venv\Scripts\python.exe test_classic.py` và `node test_classic.cjs`. Các bài kiểm tra này không gửi âm thanh đến Discord.

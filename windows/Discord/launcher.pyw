@@ -5,6 +5,8 @@ from pathlib import Path
 os.chdir(Path(__file__).resolve().parent)
 root=globals().get('host') or tk.Tk()
 root.title("Cecilia  •  Discord + MyDay  |  Cập nhật lệnh")
+classic=os.getenv('CECILIA_PYTHON_VOICE')=='1'
+if classic:root.title('Cecilia • Discord + Voice Python')
 root.geometry("760x650")
 root.minsize(580,260)
 page=viewport(root,490,root["bg"])
@@ -29,6 +31,8 @@ tk.Label(page,textvariable=cloud,fg="#245786",wraplength=540).pack(pady=5)
 app_id=tk.StringVar()
 commands=tk.StringVar(value="Lệnh Discord sẽ đăng ký sau khi kết nối")
 tk.Label(page,textvariable=commands,fg="#582697").pack(pady=4)
+voice=tk.StringVar(value='Voice Python • Chờ đăng nhập')
+if classic:ttk.Label(page,textvariable=voice,wraplength=540).pack()
 status=tk.StringVar(value="Đang chờ Bot Token")
 proc=None
 def stop():
@@ -67,6 +71,7 @@ def start():
             line=raw.decode(errors="replace").strip()
             if p is not proc:break
             if line.startswith("Online:"):root.after(0,status.set,line)
+            elif line.startswith("Python:"):root.after(0,voice.set,line)
             elif line.startswith("AppID:"):root.after(0,app_id.set,line[7:].strip())
             elif line.startswith("Lệnh Discord:"):root.after(0,commands.set,line)
             elif line.startswith("MyDay:"):root.after(0,cloud.set,line)
