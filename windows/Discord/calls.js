@@ -52,6 +52,7 @@ function button(m,url,label,content){
  return m.reply({content,components:[{type:1,components:[{type:2,style:5,label,url}]}]})
 }
 async function handle(m,q,client,get,join,stop){
+ q=q.replace(/^\/play(?=\s|$)/i,'play')
  const t=q.trim().replace(/[.!?]+$/,'')
  const answer=async text=>{await m.reply(text);return true}
  const search=t.match(/^(?:cecilia[, ]+)?(?:tìm|tim|kiếm)(?: giúp (?:mình|anh|ma ma))? (?:bài hát|bài|nhạc)\s+(.+)$/iu)
@@ -130,7 +131,7 @@ const extra=t.match(/^(queue|hàng đợi|danh sách nhạc|skip|bỏ qua|qua b�
    job={url:file.url,label:file.name}
    require('./uploads').remember(m.author.id,file)
  }else{
-   const result=await resolver.resolve(play?.[1]||'',m.author.id)
+   const result=await resolver.resolve(m.playQuery||play?.[1]||'',m.author.id)
    if(!result.job)return answer(result.error)
    job=result.job
  }

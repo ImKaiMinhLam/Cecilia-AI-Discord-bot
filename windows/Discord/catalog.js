@@ -132,7 +132,7 @@ function choices(name,original,results=[]){
  }
  const lines=results.map(x=>('• '+x.title+' — '+x.artist).slice(0,160))
  const content=[lines.length?'Kết quả tìm kiếm':name?'🎵 '+name.slice(0,180):'Liên kết nhạc',...lines,
-  'Các nút bên dưới mở ứng dụng nghe nhạc. Để phát trong voice, gửi tệp bằng /play file hoặc liên kết thư viện trong Cecilia.'].join('\n')
+  'Các nút bên dưới mở ứng dụng nghe nhạc. Để phát trong voice, gửi tệp kèm tin nhắn “phát nhạc” trong DM hoặc liên kết thư viện trong Cecilia.'].join('\n')
  return {content,allowedMentions:{parse:[]},components:[0,5,10].filter(i=>i<buttons.length).map(i=>({type:1,components:buttons.slice(i,i+5)}))}
 }
 module.exports={domains,search,describe,choices,discover,lookup,byTitle}

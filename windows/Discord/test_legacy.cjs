@@ -8,7 +8,7 @@ const session={list,uid,ch,music:true}
 async function run(commandName,name){
  let answer
  const i={user:{id:uid},member:{voice:{channel:ch}},guild:{},inGuild:()=>true,isChatInputCommand:()=>true,commandName,
- deferReply:async()=>{},editReply:async p=>{answer=p.content;assert(!p.components)},options:{getString:k=>k==='bai'?name:null,getAttachment:()=>null}}
+ deferReply:async()=>{},editReply:async p=>{answer=p.content;assert(!p.components)},options:{getString:k=>k==='query'?name:null,getAttachment:()=>null}}
  await handle(i,{},()=>session)
  console.log(commandName,name||'',answer)
  return answer

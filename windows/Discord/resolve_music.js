@@ -26,7 +26,7 @@ async function resolve(query,user){
  const prefix=query.match(/^(sc|yt):\s*/i)
  const provider=prefix?.[1].toLowerCase()
  const name=query.slice(prefix?.[0].length||0).trim()
- if(!name)return {error:'Nhập tên bài sau /play bai:, sc: hoặc yt: nhé.'}
+ if(!name)return {error:'Nhập tên bài hoặc link sau /play nhé.'}
  const url=name.match(/https?:\/\/[^\s<>]+/i)?.[0]
  let info
  if(url){
@@ -52,7 +52,7 @@ async function resolve(query,user){
  let first=info,scError
  for(const source of providers){
    if(source==='sc'&&!process.env.SOUNDCLOUD_ACCESS_TOKEN){
-     scError='Chưa cấu hình API SoundCloud. Thử /play bai: yt: '+search.slice(0,160)
+     scError='Chưa cấu hình API SoundCloud. Thử /play yt: '+search.slice(0,160)
      continue
    }
    let rows

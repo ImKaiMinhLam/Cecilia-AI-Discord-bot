@@ -23,7 +23,7 @@ def add_songs(parent):
             with (music/path.name).open('xb') as f:f.write(data)
             added+=1
         except OSError:continue
-    messagebox.showinfo('Nhạc của Cecilia',f'Đã thêm {added}/{len(paths)} bài. Bỏ qua tệp trùng, không đọc được hoặc quá 32 MB.\nVào kênh thoại rồi dùng /play bai: tên bài.',parent=parent)
+    messagebox.showinfo('Nhạc của Cecilia',f'Đã thêm {added}/{len(paths)} bài. Bỏ qua tệp trùng, không đọc được hoặc quá 32 MB.\nVào kênh thoại rồi dùng /play tên bài.',parent=parent)
 
 kernel=ctypes.WinDLL('kernel32',use_last_error=True)
 kernel.CreateEventW.restype=ctypes.c_void_p

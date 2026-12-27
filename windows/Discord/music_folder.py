@@ -14,7 +14,7 @@ def select(root):
     config.parent.mkdir(exist_ok=True,parents=True)
     tmp=config.with_suffix('.tmp')
     tmp.write_text(json.dumps(str(path)),'utf8');tmp.replace(config)
-    messagebox.showinfo('Cecilia','Đã liên kết. Dùng /play bai: tên bài trong Discord.',parent=root)
+    messagebox.showinfo('Cecilia','Đã liên kết. Dùng /play tên bài trong Discord.',parent=root)
 def unlink(root):
     config.unlink(missing_ok=True)
     messagebox.showinfo('Cecilia','Đã ngắt liên kết. Tệp gốc vẫn ở trên máy.',parent=root)

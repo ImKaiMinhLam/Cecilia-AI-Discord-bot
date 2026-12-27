@@ -30,7 +30,7 @@ async function main(){
    }
  })
  const i={user:{id:'guest'},member:{voice:{channel:ch}},guild:{},inGuild:()=>true,isChatInputCommand:()=>true,commandName:'play',
- deferReply:async()=>{},editReply:async p=>replies.push(p),options:{getString:k=>k==='bai'?(process.argv[3]||'Moonlight Sonata'):null,getAttachment:()=>null}}
+ deferReply:async()=>{},editReply:async p=>replies.push(p),options:{getString:k=>k==='query'?(process.argv[3]||'Moonlight Sonata'):null,getAttachment:()=>null}}
  try{
    await handle(i,{},()=>s,async()=>{s={uid:'guest',ch,conn:{state:{status:V.VoiceConnectionStatus.Ready}},player}})
    await ready

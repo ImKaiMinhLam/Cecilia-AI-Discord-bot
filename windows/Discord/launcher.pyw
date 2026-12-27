@@ -86,7 +86,7 @@ ttk.Button(tools,text='Thư mục nhạc',command=tray.library).pack(side='left'
 folders=ttk.Frame(page);folders.pack(pady=4)
 ttk.Button(folders,text='Liên kết thư viện',command=lambda:music_folder.select(root)).pack(side='left',padx=4)
 ttk.Button(folders,text='Ngắt liên kết',command=lambda:music_folder.unlink(root)).pack(side='left',padx=4)
-label('Dùng /play bai: tên bài hoặc nhắn “phát bài …” trong DM.')
+label('Dùng /play tên bài hoặc nhắn “phát bài …” trong DM.')
 if __name__=='__main__':label('Bấm X để chạy nền. Nhấp phải biểu tượng Cecilia để thoát.')
 
 ttk.Button(page,text="Điều khiển VTube Studio",command=lambda:root.navigate('VTuber') if hasattr(root,'navigate') else os.startfile('Cecilia-VTube.cmd')).pack(pady=3)

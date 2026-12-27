@@ -5,9 +5,8 @@ require('./classic.cjs').send=async (...args)=>{calls.push(args);return 'OK'}
 const {handle}=require('./slash')
 async function run(commandName,arg){
   const options={
-    getString:k=>k==='che_do'?arg:null,
-    getInteger:()=>arg,
-    getAttachment:()=>commandName==='play'?{name:'fixture.wav',size:1024,url:'https://cdn.discordapp.com/attachments/fixture'}:null
+    getString:k=>k==='che_do'?arg:'Moonlight Sonata',
+    getInteger:()=>arg
   }
   await handle({commandName,options,user:{id:'owner'},guild:{},member:{voice:{channel:{id:'voice'}}},
     inGuild:()=>true,isChatInputCommand:()=>true,deferReply:async()=>{},editReply:async p=>assert.equal(p.content,'OK')

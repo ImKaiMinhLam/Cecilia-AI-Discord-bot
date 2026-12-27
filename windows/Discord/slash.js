@@ -20,7 +20,7 @@ const defs=[
  cmd('join','Vào kênh để phát nhạc, không nghe hoặc nói'),
  cmd('leave','Rời kênh thoại'),
  str(cmd('timnhac','Tìm nhạc trên nhiều nền tảng, không cần vào voice'),'tu_khoa','Tên bài, nghệ sĩ hoặc link bài hát',true,1800),
- str(str(cmd('play','Phát ngay trong voice từ kho nhạc trực tuyến hoặc thư viện'),'bai','Tên bài, link hoặc tìm theo nguồn với sc: và yt:',false,1800),'link','Liên kết bài hát hoặc âm thanh',false,1800).addAttachmentOption(o=>o.setName('file').setDescription('MP3, WAV, OGG, M4A hoặc FLAC')),
+ str(cmd('play','Phát nhạc trong voice theo tên hoặc link'),'query','Tên bài hát hoặc link',true,1800),
  cmd('queue','Xem bài đang phát, hàng đợi, chế độ lặp và hẹn giờ'),
  cmd('skip','Bỏ qua bài đang phát'),
  cmd('clear','Xóa hàng đợi và giữ bài đang phát'),
@@ -29,7 +29,7 @@ const defs=[
  cmd('pause','Tạm dừng nhạc'),cmd('resume','Phát tiếp'),cmd('stop','Dừng nhạc'),
  cmd('invite','Mời Cecilia hoặc bạn bè').addSubcommand(b=>b.setName('bot').setDescription('Lấy link mời Cecilia vào server')).addSubcommand(b=>b.setName('friend').setDescription('Mời một người trong server vào kênh thoại').addUserOption(o=>o.setName('ban').setDescription('Người nhận DM mời').setRequired(true)))
 ].map(d=>{
- if(d.name==='play')d.options.find(o=>o.name==='bai').setAutocomplete(true)
+ if(d.name==='play')d.options.find(o=>o.name==='query').setAutocomplete(true)
  return d.toJSON()
 })
 async function ask(question,channel="dm",userId){
@@ -109,11 +109,10 @@ async function handle(i,client,get,join,stop){
       }
    }
    if(name==='play'){
-      const file=opts.getAttachment('file'),link=opts.getString('link'),title=opts.getString('bai')
-      if([file,link,title].filter(Boolean).length>1)return await reply('Chọn một nguồn nhạc mỗi lần nhé.')
-      if(file&&!/\.(mp3|wav|ogg|opus|m4a|flac)$/i.test(file.name))return await reply('Định dạng file chưa được hỗ trợ.')
-      if(file)m.attachments.set(file.id,file)
-      q='play '+(link||title||'')
+      const query=opts.getString('query',true).trim()
+      if(!query)return await reply('Nhập tên bài hoặc link sau /play nhé.')
+      m.playQuery=query
+      q='play '+query
    }
    await calls.handle(m,q,client,get,join,stop)
  }catch(e){await reply(['ask','chat'].includes(name)?'Không nhận được câu trả lời. Kiểm tra Ollama và qwen3.5:4b.':'Chưa thực hiện được. Kiểm tra kết nối và quyền của bot.')}

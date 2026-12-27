@@ -4,7 +4,7 @@ const y=require('./youtube_metadata')
 const requests=[]
 let joins=0
 const base={user:{id:'demo'},member:{voice:{channel:{id:'v'}}},guild:{},inGuild:()=>true,isChatInputCommand:()=>true,commandName:'play',
- deferReply:async()=>{},editReply:async p=>requests.push(p),options:{getString:k=>k==='bai'?'Lạc Trôi Sơn Tùng':null,getAttachment:()=>null}}
+ deferReply:async()=>{},editReply:async p=>requests.push(p),options:{getString:k=>k==='query'?'Lạc Trôi Sơn Tùng':null,getAttachment:()=>null}}
 ;(async()=>{
  if(!process.argv.includes('--live'))y.search=async()=>[{title:'Lạc Trôi',artist:'Sơn Tùng M-TP',videoId:'abcdefghijk'}]
  await handle(base,{},()=>null,async()=>{joins++})
