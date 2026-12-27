@@ -67,7 +67,8 @@ async function handle(i,client,get,join,stop){
  if(i.isAutocomplete?.())return require('./songs').suggest(i)
  if(!i.isChatInputCommand()||!defs.some(d=>d.name===i.commandName))return
  const name=i.commandName,opts=i.options
- const priv=!['ask','chat'].includes(name)||!!opts.getBoolean('rieng')
+ const aiOffline=process.env.CECILIA_COMMANDS_ONLY==='1'&&['ask','chat'].includes(name)
+ const priv=aiOffline||!['ask','chat'].includes(name)||!!opts.getBoolean('rieng')
  await i.deferReply(priv&&i.inGuild()?{flags:MessageFlags.Ephemeral}:{})
  let first=true
  async function reply(data){
@@ -87,6 +88,7 @@ async function handle(i,client,get,join,stop){
    if(text)await reply(text)
  }
  try{
+   if(aiOffline)return await reply('AI đang tắt trên VPS. Dùng /calendar để xem lịch hoặc /add calendar để thêm việc.')
    if(name==='timnhac')return await reply(await require('./catalog').discover(opts.getString('tu_khoa',true)))
    if(name==='chat')return await send(await chat(i,priv))
    if(name==='ask'){const answer=await ask(opts.getString('cau_hoi',true),i.inGuild()?'guild':'dm',i.user.id);require('./vtube').signal(answer);await send(answer);return}

@@ -2,12 +2,12 @@ const {spawn}=require('node:child_process')
 const cache=new Map()
 function search(text){
  const query=text.trim().slice(0,180)
- if(!query||/https?:\/\//i.test(query)||process.env.CECILIA_TEST_OFFLINE==='1')return Promise.resolve([])
+ if(process.env.CECILIA_COMMANDS_ONLY==='1'||!query||/https?:\/\//i.test(query)||process.env.CECILIA_TEST_OFFLINE==='1')return Promise.resolve([])
  const key=query.toLowerCase()
  const current=cache.get(key)
  if(current?.until>Date.now())return current.rows
  const rows=new Promise(resolve=>{
-   const p=spawn('.venv/Scripts/python.exe',['-X','utf8','yt_search.py'],{windowsHide:true,timeout:7000})
+   const p=spawn((process.platform==='win32'?'.venv/Scripts/python.exe':'python3'),['-X','utf8','yt_search.py'],{windowsHide:true,timeout:7000})
    let data=''
    p.stderr.resume()
    p.stdout.on('data',b=>{data+=b})

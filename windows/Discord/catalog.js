@@ -48,7 +48,7 @@ async function search(name){
 }
 function page(url){
  return new Promise(resolve=>{
-   const p=require('node:child_process').spawn('.venv/Scripts/python.exe',['-X','utf8','media.py'],{windowsHide:true,timeout:10000})
+   const p=require('node:child_process').spawn((process.platform==='win32'?'.venv/Scripts/python.exe':'python3'),['-X','utf8','media.py'],{windowsHide:true,timeout:10000})
    let data=''
    p.stdout.on('data',b=>{data+=b})
    p.stderr.resume()

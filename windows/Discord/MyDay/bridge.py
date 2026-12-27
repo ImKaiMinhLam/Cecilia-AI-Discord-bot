@@ -68,6 +68,8 @@ def plan(req,cloud):
     return '\n'.join(cloud.transaction(apply))
 
 def run(req):
+    if os.getenv('CECILIA_COMMANDS_ONLY')=='1' and req.get('op') not in ('slash','poll','claim','release'):
+        raise ValueError('AI disabled')
     from storage import shared,Local
     cloud=shared()
     channel='discord:'+os.environ['DISCORD_OWNER_ID']

@@ -25,7 +25,7 @@ function startMusic(s,job,m){
  return m.reply(status)
 }
 function stream(s,job,finish){
- const p=spawn('.venv/Scripts/python.exe',['-X','utf8','music.py'],{windowsHide:true,timeout:1300000})
+ const p=spawn((process.platform==='win32'?'.venv/Scripts/python.exe':'python3'),['-X','utf8','music.py'],{windowsHide:true,timeout:1300000})
  s.music=p
  let started=false
  const failed=()=>{

@@ -5,7 +5,7 @@ delete process.env.MYDAY_SYNC_CODE
 const enabled=/^\d{17,20}$/.test(owner||'')
 function call(job){
  return new Promise((resolve,reject)=>{
- const p=spawn('.venv/Scripts/python.exe',['-X','utf8','MyDay/bridge.py'],{windowsHide:true,timeout:260000,env:{...process.env,DISCORD_OWNER_ID:owner}})
+ const p=spawn((process.platform==='win32'?'.venv/Scripts/python.exe':'python3'),['-X','utf8','MyDay/bridge.py'],{windowsHide:true,timeout:260000,env:{...process.env,DISCORD_OWNER_ID:owner}})
  let out=''
  p.stdout.on('data',b=>out+=b)
  p.stderr.resume()
@@ -18,7 +18,7 @@ function create(rpc=call){
  let last=0,history=[],queue=Promise.resolve(),busy=false
  const relevant=/myday|lịch|nhắc|lên kế hoạch|đặt giờ|thêm cuộc|thêm task|cập nhật việc|đổi thời gian|sửa giờ|dời giờ|hoàn tất|đánh dấu|báo trước|dời|đổi giờ|đổi tên|hoàn thành|hẹn|sửa việc|thêm việc|xếp việc|rảnh|hôm nay|ngày mai|sáng mai|chiều mai|tối mai|\d{1,2}\s*(?:h|giờ|:\d{2})|thứ (?:hai|ba|tư|năm|sáu|bảy|[2-7])|chủ nhật|mấy giờ|việc gì/iu
  async function handle(m,q){
- if(!owner||m.guild||m.author.bot||m.webhookId||!q||m.attachments?.size||/https?:\/\//i.test(q)||m.author.id!==owner)return false
+ if(process.env.CECILIA_COMMANDS_ONLY==='1'||!owner||m.guild||m.author.bot||m.webhookId||!q||m.attachments?.size||/https?:\/\//i.test(q)||m.author.id!==owner)return false
  if(Date.now()-last>600000)history=[]
  if(!relevant.test(q)&&!/[—–-]\s*\d+\s*phút/iu.test(q)&&!(history.length&&/phút|sớm|muộn|trễ|đổi|chuyển|xong|việc đó|việc này|thêm|sửa|tăng|giảm|mai|nay|^\d|đúng|đồng ý|áp dụng|lưu|lúc|tiếng|buổi|sáng|chiều|tối|kéo dài|vừa rồi/i.test(q)))return false
  if(!enabled){await m.reply('MyDay chưa kết nối. Mình chưa ghi lịch nhé.');return true}

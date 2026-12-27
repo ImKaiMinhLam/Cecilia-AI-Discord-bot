@@ -1,0 +1,23 @@
+[Unit]
+Description=Cecilia Discord and MyDay
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h/cecilia/Discord
+Environment=APPDATA=%h/.local/share/cecilia
+Environment=TZ=Asia/Ho_Chi_Minh
+Environment=CECILIA_COMMANDS_ONLY=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PATH=%h/cecilia/.venv/bin:%h/cecilia/node/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=%h/.config/cecilia/owner.env
+LoadCredential=discord-token:%h/.config/cecilia/discord-token
+ExecStart=%h/cecilia/node/bin/node --max-old-space-size=96 bot.js
+Restart=always
+RestartSec=25
+RestartPreventExitStatus=42
+UMask=0077
+LimitCORE=0
+
+[Install]
+WantedBy=default.target
