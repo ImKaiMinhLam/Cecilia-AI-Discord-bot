@@ -199,5 +199,10 @@ if __name__=='__main__':
     if '--avatar' in sys.argv:show('VTuber')
     if '--mic' in sys.argv:show('Rảnh tay')
     if '--discord' in sys.argv:show('Discord')
+    if '--background' in sys.argv and '--discord' in sys.argv:
+        import discord_settings
+        if discord_settings.automatic() and discord_settings.SECRET.is_file():
+            root.after(100,lambda:services['Discord']['start'](automatic=True))
+            root.after(700,background)
     if '--settings' in sys.argv:show('Xưng hô')
     root.mainloop()

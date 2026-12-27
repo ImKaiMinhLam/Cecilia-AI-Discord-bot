@@ -7,7 +7,7 @@ Cài Python 3.12 có Python Launcher, Node.js 22.12 trở lên và Ollama. Bật
 - Trong Xưng hô, chỉnh từng ngữ cảnh và nghe thử giọng Piper. Nhấn Lưu thay đổi.
 - Để dùng VTuber, mở VTube Studio, bật API rồi vào tab VTuber và chấp nhận kết nối.
 - MyDay dùng chung lịch cục bộ với bot trong cùng tài khoản Windows. Đồng bộ đám mây tùy chọn dùng myday-kai-planner.vercel.app.
-- Trong Discord, cấu hình token riêng và ID chủ bot. Bật Message Content Intent trên Discord Developer Portal. Không chia sẻ token hoặc thư mục dữ liệu cá nhân. Chỉ dùng nhạc được phép phát.
+- Trong Discord, cấu hình token riêng và ID chủ bot. Không chia sẻ token hoặc thư mục dữ liệu cá nhân. Chỉ dùng nhạc được phép phát.
 
 Bản mã nguồn không kèm mô hình, tài khoản hoặc dữ liệu lịch.
 
@@ -18,7 +18,7 @@ Sau khi chạy Setup.cmd, đặt bản thu riêng của bạn ở cạnh Cecilia
 Dùng /chat với tin_nhan để trò chuyện, chọn rieng nếu muốn ẩn phản hồi trong máy chủ. Bot giữ tối đa bốn lượt gần nhất trong bộ nhớ theo người, kênh và chế độ riêng tư. Sau 15 phút không trò chuyện, lượt tiếp theo bắt đầu ngữ cảnh mới. /ask dành cho câu hỏi riêng lẻ. Tin nhắn riêng thông thường vẫn hoạt động. Bot không nghe hoặc nói trong kênh thoại. Các lệnh nhạc riêng vẫn có thể phát âm thanh.
 
 ## Chạy nền và phát nhạc
-Bấm X để ẩn Cecilia xuống khay hệ thống Windows. Mở lại bằng biểu tượng chữ C hoặc Cecilia-Studio.cmd. Nhấp phải và chọn **Thoát hẳn Cecilia** để kết thúc. Nếu mic đang bật, ẩn cửa sổ vẫn giữ mic hoạt động. Không lưu token qua lần thoát hẳn.
+Bấm X để ẩn Cecilia xuống khay hệ thống Windows. Mở lại bằng biểu tượng chữ C hoặc Cecilia-Studio.cmd. Nhấp phải và chọn **Thoát hẳn Cecilia** để kết thúc. Nếu mic đang bật, ẩn cửa sổ vẫn giữ mic hoạt động. Mặc định token chỉ dùng trong phiên hiện tại. Trong Discord → Lưu token và chạy nền, nhập token và chọn Lưu trên máy để mã hóa bằng Windows DPAPI. Chọn chạy nền khi đăng nhập Windows để tự kết nối. Nếu không bật tự khởi động, lần sau để trống ô token và nhấn Kết nối Discord. Phiên dùng token đã lưu sẽ thử lại sau 10 giây đến 5 phút nếu tiến trình bot dừng ngoài ý muốn. Xóa token đã lưu cũng tắt tự khởi động. Máy cần có mạng và không ngủ.
 
 Chủ bot vào Discord → Thêm bài hát để chép tệp được phép phát vào Music (tối đa 32 MB mỗi tệp, tối đa 20 phút phát). Vào kênh thoại rồi dùng /play với tên hoặc link. Có thể nhập một phần tên không dấu hoặc nhắn “phát bài …”. Với liên kết YouTube và Spotify, bot thử tra tiêu đề qua oEmbed và tìm tệp phù hợp trong Music. Nếu không khớp, bot báo bằng chữ.
 

@@ -1,4 +1,5 @@
 from scroll_ui import viewport
+import discord_settings as settings
 import os,subprocess,webbrowser,tkinter as tk
 from tkinter import ttk
 from pathlib import Path
@@ -13,9 +14,10 @@ root.option_add("*Font","{Segoe UI} 11")
 def label(t):
     tk.Label(page,text=t).pack(pady=5)
 tk.Label(page,text="Cecilia • Nhạc và trò chuyện",font=("Segoe UI",19,"bold"),fg="#582697").pack(pady=10)
-label("Dán Bot Token tại đây. Token chỉ dùng cho phiên này.")
+label("Nhập Bot Token hoặc để trống để dùng token đã lưu.")
 entry=ttk.Entry(page,show="●",width=48)
 entry.pack(pady=6)
+ttk.Button(page,text="Lưu token và chạy nền…",command=lambda:settings.settings(root)).pack()
 label("Discord User ID của bạn (không phải ID bot)")
 owner=ttk.Entry(page,width=48)
 owner.pack(pady=4)
@@ -34,8 +36,13 @@ voice=tk.StringVar(value='Voice Python • Chờ đăng nhập')
 ttk.Label(page,textvariable=voice,wraplength=540).pack()
 status=tk.StringVar(value="Đang chờ Bot Token")
 proc=None
+retry=None
+attempts=0
 def stop():
-    global proc
+    global proc,retry
+    if retry is not None:
+        root.after_cancel(retry)
+        retry=None
     if proc and proc.poll() is None: proc.terminate()
     proc=None
     voice.set("Voice Python • Đã dừng")
@@ -43,19 +50,51 @@ def stop():
     cloud.set("MyDay đã dừng")
     commands.set('Đã dừng đăng ký lệnh')
     status.set("Đã dừng")
-def check():
-    if not proc:return
-    if proc.poll()!=None:
-        stop()
+def check(child,saved):
+    global retry,attempts
+    if child is not proc:return
+    code=child.poll()
+    if code is None:
+        root.after(1000,check,child,saved)
+        return
+    stop()
+    if code==42:
+        status.set("Discord từ chối token. Hãy cập nhật token đã lưu.")
+    elif saved and settings.SECRET.is_file():
+        delay=min(300,10*2**min(attempts,5))
+        attempts+=1
+        status.set(f"Mất kết nối. Thử lại sau {delay} giây.")
+        btn.configure(text="Hủy kết nối lại")
+        retry=root.after(delay*1000,reconnect)
+    else:
         status.set("Không kết nối được. Kiểm tra token và mạng.")
-    else:root.after(500,check)
-def start():
+
+def reconnect():
+    global retry
+    retry=None
+    btn.configure(text="Kết nối Discord")
+    if not proc and settings.SECRET.is_file():start(automatic=True)
+
+def online(child,line):
+    global attempts
+    if proc is child:
+        attempts=0
+        status.set(line)
+
+def start(automatic=False):
     global proc
-    if proc:return stop()
-    token=entry.get().strip()
-    if token:
-        commands.set("Đang chờ Discord đăng ký lệnh…")
-    if not token:return
+    if proc or retry is not None:return stop()
+    token="" if automatic else entry.get().strip()
+    saved=not token
+    if saved:
+        try:token=settings.read_token()
+        except Exception:
+            status.set("Không đọc được token đã lưu. Vui lòng lưu lại.")
+            return
+    if not token:
+        status.set("Nhập token hoặc chọn Lưu token và chạy nền.")
+        return
+    commands.set("Đang chờ Discord đăng ký lệnh…")
     uid=owner.get().strip()
     if uid and not (uid.isascii() and uid.isdigit() and 17<=len(uid)<=20):
         cloud.set("Cần Discord User ID cá nhân gồm 17–20 chữ số.");return
@@ -71,13 +110,13 @@ def start():
         for raw in p.stdout:
             line=raw.decode(errors="replace").strip()
             if p is not proc:break
-            if line.startswith("Online:"):root.after(0,status.set,line)
+            if line.startswith("Online:"):root.after(0,online,p,line)
             elif line.startswith("Python:"):root.after(0,voice.set,line)
             elif line.startswith("AppID:"):root.after(0,app_id.set,line[7:].strip())
             elif line.startswith("Lệnh Discord:"):root.after(0,commands.set,line)
             elif line.startswith("MyDay:"):root.after(0,cloud.set,line)
     threading.Thread(target=read,args=(proc,),daemon=True).start()
-    check()
+    check(proc,saved)
 btn=ttk.Button(page,text="Kết nối Discord",command=start)
 btn.pack(pady=5)
 import tray,music_folder
