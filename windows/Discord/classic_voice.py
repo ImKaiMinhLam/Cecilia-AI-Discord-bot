@@ -175,9 +175,7 @@ class Worker(discord.Client):
             p = None
         if p and (uid != p.owner or ch != p.vc.channel):
             return "Chỉ người gọi Cecilia trong kênh hiện tại mới điều khiển được."
-        if cmd == "probe_end" and p and p.current:
-            return "Đang phát."
-        if cmd in ("leave", "probe_end"):
+        if cmd == "leave":
             await self.leave()
             return "Đã rời voice."
         if not p:
@@ -198,7 +196,7 @@ class Worker(discord.Client):
                 return "Bạn đã rời kênh."
             self.player = p = Player(vc, uid)
         if cmd == "join":
-            return "Đã kết nối voice Python."
+            return "Đã vào voice • Đã tắt nghe."
         return p.command(cmd, arg)
 
     async def serve(self):

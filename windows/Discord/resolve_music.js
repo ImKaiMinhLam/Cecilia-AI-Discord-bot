@@ -60,7 +60,7 @@ async function resolve(query,user){
    catch{if(source==='sc')scError='Không kết nối được API SoundCloud.';continue}
    const top=rows[0]
    if(!top)continue
-   first??={...top,source:source==='sc'?'SoundCloud':'YouTube Music'}
+   first??={...top,source:source==='sc'?'SoundCloud':top.source||'YouTube Music'}
    const job=match(top.title,top.artist,user)
    if(job)return {job}
  }

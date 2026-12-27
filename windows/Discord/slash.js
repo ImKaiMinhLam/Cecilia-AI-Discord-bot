@@ -60,7 +60,7 @@ async function chat(i,priv){
 }
 async function register(client){
  const {sync,report}=require('./sync-commands')
- try{return await sync(client.rest,client.application.id,defs,report)}
+ try{return await sync(client.rest,client.application.id,defs,report,client.guilds?.cache.keys())}
  catch(e){report('Không xác minh được danh sách lệnh • '+(e.code||e.status||'network'))}
 }
 async function handle(i,client,get,join,stop){

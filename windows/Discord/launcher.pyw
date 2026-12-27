@@ -5,8 +5,7 @@ from pathlib import Path
 os.chdir(Path(__file__).resolve().parent)
 root=globals().get('host') or tk.Tk()
 root.title("Cecilia  •  Discord + MyDay  |  Cập nhật lệnh")
-classic=os.getenv('CECILIA_PYTHON_VOICE')=='1'
-if classic:root.title('Cecilia • Discord + Voice Python')
+root.title('Cecilia • Discord + Voice Python')
 root.geometry("760x650")
 root.minsize(580,260)
 page=viewport(root,490,root["bg"])
@@ -32,13 +31,14 @@ app_id=tk.StringVar()
 commands=tk.StringVar(value="Lệnh Discord sẽ đăng ký sau khi kết nối")
 tk.Label(page,textvariable=commands,fg="#582697").pack(pady=4)
 voice=tk.StringVar(value='Voice Python • Chờ đăng nhập')
-if classic:ttk.Label(page,textvariable=voice,wraplength=540).pack()
+ttk.Label(page,textvariable=voice,wraplength=540).pack()
 status=tk.StringVar(value="Đang chờ Bot Token")
 proc=None
 def stop():
     global proc
     if proc and proc.poll() is None: proc.terminate()
     proc=None
+    voice.set("Voice Python • Đã dừng")
     btn.configure(text="Kết nối Discord")
     cloud.set("MyDay đã dừng")
     commands.set('Đã dừng đăng ký lệnh')
@@ -62,7 +62,8 @@ def start():
     idfile.write_text(uid)
     cloud.set("Đang chờ lịch chung…" if uid else "MyDay đang tắt")
     entry.delete(0,"end")
-    proc=subprocess.Popen([str(Path("node-v26.15.1-win-x64/node.exe")) if Path("node-v26.15.1-win-x64/node.exe").exists() else "node","bot.js"],env=dict(os.environ,CECILIA_BOT_TOKEN=token,DISCORD_OWNER_ID=uid,CECILIA_SYNC_PIPE="1"),creationflags=subprocess.CREATE_NO_WINDOW,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+    voice.set("Đang kết nối voice Python…")
+    proc=subprocess.Popen([str(Path("node-v26.15.1-win-x64/node.exe")) if Path("node-v26.15.1-win-x64/node.exe").exists() else "node","bot.js"],env=dict(os.environ,CECILIA_BOT_TOKEN=token,DISCORD_OWNER_ID=uid,CECILIA_SYNC_PIPE="1",CECILIA_PYTHON_VOICE="1"),creationflags=subprocess.CREATE_NO_WINDOW,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
     btn.configure(text="Dừng bot")
     status.set("Đang kết nối…")
     import threading

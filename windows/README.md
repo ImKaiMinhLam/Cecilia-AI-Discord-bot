@@ -66,7 +66,7 @@ Thử bằng lệnh /play với “New Math by Tom Lehrer”. Chạy kiểm tra 
 
 ## Voice Python trên Windows
 
-Sau khi chạy Setup.cmd, đóng phiên bot đang mở rồi chạy Discord/Cecilia-Python.cmd. Nhập Bot Token trong cửa sổ ứng dụng. Đợi dòng “Voice Python đã kết nối Discord”. Phiên này dùng Node.js cho lệnh, chat và MyDay, cùng một tiến trình Python riêng đăng nhập Discord để phát nhạc bằng Pycord. Python tự tắt nghe trong voice. Đóng hẳn ứng dụng từ khay hệ thống để dừng cả hai tiến trình.
+Sau khi chạy Setup.cmd, mở Cecilia-Studio.cmd và chọn Discord. Nhập Bot Token trong cửa sổ ứng dụng. Đợi dòng “Voice Python đã kết nối Discord”. Phiên này dùng Node.js cho lệnh, chat và MyDay, cùng một tiến trình Python riêng đăng nhập Discord để phát nhạc bằng Pycord. Python tự tắt nghe và không chào khi vào voice. Tệp trong thư viện dùng FFmpeg nếu đã cài, nếu không dùng PyAV. Khi YouTube Music không trả kết quả, yt-dlp chỉ tra tên bài và nghệ sĩ từ danh sách kết quả YouTube. Đóng hẳn ứng dụng từ khay hệ thống để dừng cả hai tiến trình.
 
 Vào kênh thoại mà bot có quyền Connect và Speak. Chọn /play rồi nhập tên bài hoặc link vào ô query duy nhất. Trong DM có thể nhắn /play kèm tên bài hoặc gửi tệp kèm lời nhắn “phát nhạc”. Tìm được tên bài trên dịch vụ nhạc chưa đảm bảo có âm thanh để phát. Dùng /queue, /skip, /clear, /pause, /resume, /stop hoặc /leave. /loop hỗ trợ một bài, cả hàng đợi hoặc tắt. /timer nhận 1–720 phút, đặt 0 để hủy. Khi hết giờ, bot dừng và xóa hàng đợi. Hàng đợi chỉ tồn tại trong phiên.
 

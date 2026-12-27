@@ -1,6 +1,15 @@
 ﻿import sys,io,json,av,os
 from pathlib import Path
 from media import read
+import subprocess, shutil
+
+def ffmpeg_path():
+    found=shutil.which("ffmpeg")
+    if found or os.name!="nt":
+        return found
+    root=Path(os.environ["LOCALAPPDATA"])/"Microsoft/WinGet/Packages"
+    return next(root.glob("Gyan.FFmpeg.Essentials_*/ffmpeg-*/bin/ffmpeg.exe"),None)
+
 def play_open(index):
     # Only stream the pinned public-domain recordings. No arbitrary stream URLs.
     import http.client, ssl, certifi
@@ -44,6 +53,15 @@ def play(job):
     elif data[4:8]==b'ftyp':fmt='mov'
     elif data.startswith(b'ID3') or data[:1]==b'\xff':fmt='mp3'
     else:raise ValueError()
+    # Local library only. Keep uploaded audio in the existing PyAV decoder.
+    executable = ffmpeg_path() if not job.get("url") else None
+    if executable and sys.stdout is sys.__stdout__:
+        subprocess.run([str(executable), "-nostdin", "-v", "error",
+                        "-protocol_whitelist", "file", "-f", fmt, "-i", str(path),
+                        "-map", "0:a:0", "-t", "1200", "-ac", "2", "-ar", "48000",
+                        "-f", "s16le", "pipe:1"], check=True, stdout=sys.stdout.buffer,
+                       creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+        return
     decode(io.BytesIO(data),fmt)
 
 def decode(source,fmt):
