@@ -71,3 +71,7 @@ Sau khi chạy Setup.cmd, mở Cecilia-Studio.cmd và chọn Discord. Nhập Bot
 Vào kênh thoại mà bot có quyền Connect và Speak. Chọn /play rồi nhập tên bài hoặc link vào ô query duy nhất. Trong DM có thể nhắn /play kèm tên bài hoặc gửi tệp kèm lời nhắn “phát nhạc”. Tìm được tên bài trên dịch vụ nhạc chưa đảm bảo có âm thanh để phát. Dùng /queue, /skip, /clear, /pause, /resume, /stop hoặc /leave. /loop hỗ trợ một bài, cả hàng đợi hoặc tắt. /timer nhận 1–720 phút, đặt 0 để hủy. Khi hết giờ, bot dừng và xóa hàng đợi. Hàng đợi chỉ tồn tại trong phiên.
 
 Kiểm tra cục bộ trong Discord/ bằng `.venv\Scripts\python.exe test_classic.py` và `node test_classic.cjs`. Các bài kiểm tra này không gửi âm thanh đến Discord.
+
+### Phát từ liên kết âm thanh
+
+Trong voice, chọn /play và dán một liên kết HTTP(S) công khai đến tệp âm thanh bạn được phép phát. Cecilia đọc dần MP3, Ogg/Opus, WAV và FLAC qua bộ giải mã FFmpeg của PyAV. M4A/MP4 cần đệm toàn bộ trong RAM để đọc chỉ mục. Giới hạn mỗi tệp từ link là 32 MiB và tối đa 20 phút phát. Liên kết cần còn hiệu lực khi bài tới lượt hoặc được lặp lại. Hàng đợi, chế độ lặp và hẹn giờ được giữ trong phiên. Link trang nghe nhạc chỉ giúp tìm tên bài để đối chiếu với thư viện hoặc kho mở.

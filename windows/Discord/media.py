@@ -12,7 +12,7 @@ def image(data):
         buf=io.BytesIO()
         out.save(buf,"JPEG",quality=90)
         return base64.b64encode(buf.getvalue()).decode()
-def read(url,audio=False,metadata=False):
+def read(url,audio=False,metadata=False,stream_audio=None):
     until=time.monotonic()+(40 if audio else 12)
     for _ in range(4):
         u=urlsplit(url)
@@ -44,6 +44,11 @@ def read(url,audio=False,metadata=False):
             if audio and not (kind.startswith('audio/') or kind in ('application/octet-stream','application/ogg','video/mp4')):raise ValueError()
             if not audio and not pic and kind not in ('text/html','text/plain','application/xhtml+xml'):raise ValueError()
             limit=33554432 if audio else 10485760 if pic else 1500000
+            if audio and stream_audio is not None:
+                with r:
+                    if r.length is not None and r.length > limit:
+                        raise ValueError("Audio exceeds permitted size")
+                    return stream_audio(r, limit)
             data=bytearray()
             while len(data)<=limit:
                 if time.monotonic()>until:raise TimeoutError()

@@ -10,6 +10,56 @@ def ffmpeg_path():
     root=Path(os.environ["LOCALAPPDATA"])/"Microsoft/WinGet/Packages"
     return next(root.glob("Gyan.FFmpeg.Essentials_*/ffmpeg-*/bin/ffmpeg.exe"),None)
 
+def audio_format(data):
+    if data.startswith(b'RIFF'):fmt='wav'
+    elif data.startswith(b'OggS'):fmt='ogg'
+    elif data.startswith(b'fLaC'):fmt='flac'
+    elif data[4:8]==b'ftyp':fmt='mov'
+    elif data.startswith(b'ID3') or data[:1]==b'\xff':fmt='mp3'
+    else:raise ValueError('Unsupported audio format')
+    return fmt
+
+
+class WebAudio:
+    # File-like input for FFmpeg/PyAV. The decoder never receives a remote URL.
+    def __init__(self, response, limit):
+        self.response = response
+        self.remaining = limit
+        self.prefix = response.read(12)
+        self.remaining -= len(self.prefix)
+        if self.remaining < 0:
+            raise ValueError("Audio exceeds permitted size")
+
+    def read(self, size=32768):
+        if size < 0:
+            size = 32768
+        if self.prefix:
+            part, self.prefix = self.prefix[:size], self.prefix[size:]
+            return part
+        if not size:
+            return b""
+        data = self.response.read1(min(size, self.remaining + 1))
+        self.remaining -= len(data)
+        if self.remaining < 0:
+            raise ValueError("Audio exceeds permitted size")
+        if not data and getattr(self.response, "length", None):
+            raise EOFError("Incomplete audio response")
+        return data
+
+
+def stream_web(response, limit):
+    source = WebAudio(response, limit)
+    fmt = audio_format(source.prefix)
+    if fmt == 'mov':
+        # Some M4A files keep the index at the end and require seeking.
+        cache = io.BytesIO()
+        while block := source.read():
+            cache.write(block)
+        cache.seek(0)
+        return decode(cache, fmt)
+    return decode(source, fmt)
+
+
 def play_open(index):
     # Only stream the pinned public-domain recordings. No arbitrary stream URLs.
     import http.client, ssl, certifi
@@ -36,7 +86,7 @@ def play_open(index):
 def play(job):
     if 'openId' in job:return play_open(job['openId'])
     if job.get('url'):
-        data=read(job['url'],audio=True)
+        return read(job['url'],audio=True,stream_audio=stream_web)
     else:
         folder=Path('Music').resolve()
         if job.get('relative'):
@@ -47,14 +97,8 @@ def play(job):
             path=(folder/job['file']).resolve(strict=True)
         if not path.is_relative_to(folder) or path.name!=job['file'] or path.suffix.lower() not in {'.mp3','.ogg','.opus','.wav','.m4a','.flac'} or not path.is_file() or path.stat().st_size>33554432:raise ValueError()
         data=path.read_bytes()
-    if data.startswith(b'RIFF'):fmt='wav'
-    elif data.startswith(b'OggS'):fmt='ogg'
-    elif data.startswith(b'fLaC'):fmt='flac'
-    elif data[4:8]==b'ftyp':fmt='mov'
-    elif data.startswith(b'ID3') or data[:1]==b'\xff':fmt='mp3'
-    else:raise ValueError()
-    # Local library only. Keep uploaded audio in the existing PyAV decoder.
-    executable = ffmpeg_path() if not job.get("url") else None
+    fmt=audio_format(data)
+    executable = ffmpeg_path()
     if executable and sys.stdout is sys.__stdout__:
         subprocess.run([str(executable), "-nostdin", "-v", "error",
                         "-protocol_whitelist", "file", "-f", fmt, "-i", str(path),
@@ -65,7 +109,10 @@ def play(job):
     decode(io.BytesIO(data),fmt)
 
 def decode(source,fmt):
-    with av.open(source,format=fmt,options={'protocol_whitelist':'none'}) as src:
+    options={'protocol_whitelist':'none'}
+    if isinstance(source, WebAudio):
+        options.update(probesize='32768', analyzeduration='250000')
+    with av.open(source,format=fmt,options=options) as src:
         res=av.AudioResampler(format='s16',layout='stereo',rate=48000)
         samples=0
         for frame in src.decode(audio=0):
